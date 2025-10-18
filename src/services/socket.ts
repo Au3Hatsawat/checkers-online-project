@@ -1,6 +1,6 @@
 import { io, Socket } from "socket.io-client";
 
-const SERVER_URL = `${import.meta.env.BASE_URL}`;
+const SERVER_URL = `${import.meta.env.VITE_BASE_URL}`;
 
 export const socket: Socket = io(SERVER_URL, { autoConnect: false });
 

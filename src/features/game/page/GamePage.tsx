@@ -1,5 +1,5 @@
 import { Crown, User } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Board, Direction, GameHistory, Move, Position } from "../../../types/game";
 import type { Player } from "../../../types/user";
 import { getSquareNumber } from "../utils/getSquareNumber";
@@ -22,7 +22,16 @@ const GamePage = () => {
     const [myPlayer, setMyPlayer] = useState<Player | null>(null);
     const { user } = useAuth();
 
-    // สร้างกระดานเริ่มต้น
+    const currentPlayerRef = useRef(currentPlayer);
+    const turnRef = useRef(turn);
+    const socketConnectedRef = useRef(false);
+
+    useEffect(() => {
+        currentPlayerRef.current = currentPlayer;
+        turnRef.current = turn;
+    }, [currentPlayer, turn]);
+
+    // กระดานเริ่มต้น
     function initializeBoard(): Board {
         const board: Board = Array(8).fill(null).map(() => Array(8).fill(null));
 
@@ -41,173 +50,22 @@ const GamePage = () => {
         return board;
     }
 
-    // เมื่อเข้าเกม
-    useEffect(() => {
-        if (!roomId) return;
-        socket.connect();
-
-        socket.emit("joinRoom", roomId, user?.id);
-
-        // ฝั่ง server บอกเราว่าเราอยู่ฝั่งไหน
-        socket.on("setPlayerSide", (side: Player) => {
-            setMyPlayer(side);
-            console.log("🧩 Your side:", side);
-        });
-
-        // เมื่ออีกฝั่งเดิน
-        socket.on(
-            "opponentMove",
-            ({ move, nextPlayer, senderId }: { move: Move & { from: Position }; nextPlayer: Player; senderId: string }) => {
-                if (senderId === socket.id) return;
-                applyMove(move, false);
-                setCurrentPlayer(nextPlayer);
-            }
-        );
-
-        // เมื่อ server แจ้งให้เริ่มเกม
-        socket.on("updateTurn", (nextPlayer: Player) => {
-            setCurrentPlayer(nextPlayer);
-        });
-
-        return () => {
-            socket.disconnect();
-        };
-    }, [roomId, user]);
-
-
-    // ✅ ฟังก์ชันเดินหมาก
-    const applyMove = (move: Move & { from: Position }, switchTurn: boolean = true) => {
-        setBoard(prev => {
-            const newBoard = prev.map(r => [...r]);
-            const { from, row: toRow, col: toCol, capture } = move;
-            const piece = newBoard[from.row][from.col];
-            if (!piece) return prev;
-
-            newBoard[toRow][toCol] = piece;
-            newBoard[from.row][from.col] = null;
-
-            if (capture) newBoard[capture.row][capture.col] = null;
-
-            // promote
-            if ((piece.player === "red" && toRow === 7) || (piece.player === "black" && toRow === 0)) {
-                piece.isKing = true;
-            }
-
-            return newBoard;
-        });
-
-        setHistory(prev => [...prev, { move, player: currentPlayer, turn: Math.ceil(turn / 2), timestamp: Date.now() }]);
-        setTurn(prev => prev + 1);
-        setSelectedPiece(null);
-        setValidMoves([]);
-        setMustCapture(null);
-
-        if (switchTurn) {
-            // client เดินเอง -> แจ้ง server 
-            socket.emit("endTurn", roomId, currentPlayer === "red" ? "black" : "red");
-        }
-    };
-
-    const handleCellClick = (row: number, col: number): void => {
-        // ห้ามคลิกถ้าไม่ใช่ตาเรา หรือเกมจบ
-        if (!myPlayer || winner || currentPlayer !== myPlayer) return;
-
-        const piece = board[row][col];
-
-        // คลิกเลือกหมากของตัวเอง
-        if (piece && piece.player === currentPlayer && !mustCapture) {
-            const moves = getValidMoves(board, row, col);
-            const hasCapture = moves.some((m) => m.capture);
-            const mustCaptureNow = checkForCaptures(currentPlayer);
-            if (mustCaptureNow && !hasCapture) return;
-
-            setSelectedPiece({ row, col });
-            setValidMoves(moves);
-        }
-
-        // คลิกช่องปลายทาง
-        else if (selectedPiece) {
-            const move = validMoves.find((m) => m.row === row && m.col === col);
-            if (move && roomId) {
-                const moveWithFrom = { ...move, from: selectedPiece };
-
-                // แจ้ง server ว่าเราขยับ
-                socket.emit("makeMove", roomId, moveWithFrom);
-
-                // apply ฝั่งเราเอง
-                const newBoard: Board = board.map((r) => [...r]);
-                const movingPiece = newBoard[selectedPiece.row][selectedPiece.col];
-                if (!movingPiece) return;
-
-                newBoard[row][col] = movingPiece;
-                newBoard[selectedPiece.row][selectedPiece.col] = null;
-
-                if (move.capture) newBoard[move.capture.row][move.capture.col] = null;
-
-                if (
-                    (movingPiece.player === "red" && row === 7) ||
-                    (movingPiece.player === "black" && row === 0)
-                ) {
-                    newBoard[row][col]!.isKing = true;
-                }
-
-                setBoard(newBoard);
-                setHistory((prev) => [
-                    ...prev,
-                    {
-                        move,
-                        player: currentPlayer,
-                        turn: Math.ceil(turn / 2),
-                        timestamp: Date.now(),
-                    },
-                ]);
-
-                if (move.capture) {
-                    const nextCaptures = getValidMoves(newBoard, row, col, true).filter(
-                        (m) => m.capture
-                    );
-                    if (nextCaptures.length > 0) {
-                        setSelectedPiece({ row, col });
-                        setValidMoves(nextCaptures);
-                        setMustCapture({ row, col });
-                        return; 
-                    }
-                }
-
-                // เคลียร์สถานะ 
-                setTurn((prev) => prev + 1);
-                setMustCapture(null);
-                setSelectedPiece(null);
-                setValidMoves([]);
-
-                // ตรวจชนะ
-                const redCount = newBoard.flat().filter((p) => p && p.player === "red").length;
-                const blackCount = newBoard.flat().filter((p) => p && p.player === "black").length;
-                if (redCount === 0) setWinner("black");
-                else if (blackCount === 0) setWinner("red");
-                else setCurrentPlayer(currentPlayer === "red" ? "black" : "red");
-            } else {
-                setSelectedPiece(null);
-                setValidMoves([]);
-            }
-        }
-    };
-
-    const getValidMoves = (
+    const getValidMoves = useCallback((
         customBoard: Board,
         row: number,
         col: number,
+        player: Player,
         checkCaptureOnly: boolean = false
     ): Move[] => {
         const piece = customBoard[row][col];
-        if (!piece || piece.player !== currentPlayer) return [];
+        if (!piece || piece.player !== player) return [];
 
         const moves: Move[] = [];
-        const kingDirections: Direction[] = [];
+        const kingDirections: Direction[] = []; 
 
-        // king เดินได้ทุกทิศหลายช่อง
-        for (let i = 1; i < 8; i++) {
-            kingDirections.push([-i, -i], [-i, i], [i, -i], [i, i]);
+        // king เดินได้ทุกทิศหลายช่อง 
+        for (let i = 1; i < 8; i++) { 
+            kingDirections.push([-i, -i], [-i, i], [i, -i], [i, i]); 
         }
 
         const directions: Direction[] = piece.isKing
@@ -216,33 +74,39 @@ const GamePage = () => {
                 ? [[1, -1], [1, 1]]
                 : [[-1, -1], [-1, 1]];
 
-        // 🧩 ตรวจการกินหมาก
+        // ตรวจการกินหมาก
         for (const [dr, dc] of directions) {
             const midRow = row + dr;
             const midCol = col + dc;
             const newRow = row + dr + (dr > 0 ? 1 : -1);
             const newCol = col + dc + (dc > 0 ? 1 : -1);
 
-            if (newRow >= 0 && newRow < 8 && newCol >= 0 && newCol < 8) {
+            if (
+                newRow >= 0 && newRow < 8 &&
+                newCol >= 0 && newCol < 8
+            ) {
                 const middlePiece = customBoard[midRow]?.[midCol];
                 const targetCell = customBoard[newRow]?.[newCol];
                 if (middlePiece && middlePiece.player !== piece.player && !targetCell) {
-                    moves.push({ row: newRow, col: newCol, capture: { row: midRow, col: midCol } });
+                    moves.push({
+                        row: newRow,
+                        col: newCol,
+                        capture: { row: midRow, col: midCol },
+                    });
                 }
             }
         }
 
+        // ถ้ามีการกินแล้ว ไม่ต้องเดินปกติ
         if (checkCaptureOnly || moves.length > 0) return moves;
 
-        // 🧩 เดินปกติ
+        // เดินปกติ
         for (const [dr, dc] of directions) {
             const newRow = row + dr;
             const newCol = col + dc;
             if (
-                newRow >= 0 &&
-                newRow < 8 &&
-                newCol >= 0 &&
-                newCol < 8 &&
+                newRow >= 0 && newRow < 8 &&
+                newCol >= 0 && newCol < 8 &&
                 !customBoard[newRow][newCol]
             ) {
                 moves.push({ row: newRow, col: newCol });
@@ -250,14 +114,245 @@ const GamePage = () => {
         }
 
         return moves;
-    };
+    }, []);
 
+    const applyMove = useCallback(
+        (
+            move: Move & { from: Position },
+            customBoard: Board,
+            switchTurn: boolean = true
+        ) => {
+            const { from, row, col, capture } = move;
+            const current = currentPlayerRef.current;
+            const newBoard: Board = customBoard.map((r) => [...r]);
+            const movingPiece = newBoard[from.row][from.col];
+            if (!movingPiece) return;
+
+            // ย้ายหมาก
+            newBoard[row][col] = movingPiece;
+            newBoard[from.row][from.col] = null;
+
+            // ลบตัวที่ถูกกิน
+            if (capture) newBoard[capture.row][capture.col] = null;
+
+            // promote เป็น king
+            if (
+                (movingPiece.player === "red" && row === 7) ||
+                (movingPiece.player === "black" && row === 0)
+            ) {
+                newBoard[row][col]!.isKing = true;
+            }
+
+            setBoard(newBoard);
+
+            // บันทึกประวัติ
+            setHistory((prev) => [
+                ...prev,
+                {
+                    move,
+                    player: current,
+                    turn: Math.ceil(turnRef.current / 2),
+                    timestamp: Date.now(),
+                },
+            ]);
+
+            // ถ้ามีการกิน ให้ตรวจว่ามีต่อหรือไม่
+            if (capture) {
+                const nextCaptures = getValidMoves(newBoard, row, col, current, true).filter(
+                    (m) => m.capture
+                );
+
+                if (nextCaptures.length > 0) {
+                    // ยังกินต่อได้ - ไม่เปลี่ยนตา
+                    setSelectedPiece({ row, col });
+                    setValidMoves(nextCaptures);
+                    setMustCapture({ row, col });
+
+                    // ส่งสัญญาณว่ายังกินต่อได้ (ไม่เปลี่ยนตา)
+                    if (switchTurn && roomId) {
+                        socket.emit("makeMove", roomId, move, true); // hasMoreCaptures = true
+                    }
+                    return; // ยังไม่จบตา
+                }
+            }
+
+            // จบตา - ไม่มีการกินต่อแล้ว
+            setTurn((prev) => prev + 1);
+            setMustCapture(null);
+            setSelectedPiece(null);
+            setValidMoves([]);
+            setCurrentPlayer(prev => prev === "red" ? "black" : "red");
+
+            // 🏁 ตรวจผู้ชนะ
+            const redCount = newBoard.flat().filter((p) => p && p.player === "red").length;
+            const blackCount = newBoard.flat().filter((p) => p && p.player === "black").length;
+            if (redCount === 0) {
+                setWinner("black");
+            } else if (blackCount === 0) {
+                setWinner("red");
+            }
+            // ไม่ต้อง setCurrentPlayer ที่นี่ - ให้ Server จัดการผ่าน changePlayer event
+
+            // ส่ง socket ไปบอก server และ opponent
+            if (switchTurn && roomId) {
+                socket.emit("makeMove", roomId, move, false); // hasMoreCaptures = false
+                socket.emit("endTurn", roomId); // เปลี่ยนตาจริงๆ
+            }
+        },
+        [roomId, getValidMoves]
+    );
+
+    // WebSocket Effect
+    useEffect(() => {
+        if (!roomId) return;
+        if (socketConnectedRef.current) return;
+
+        if (!socket.connected) {
+            socket.connect();
+        }
+        socketConnectedRef.current = true;
+        socket.emit("joinRoom", roomId, user?.id);
+
+        const handleConnect = () => console.log("✅ Connected:", socket.id);
+        const handleDisconnect = () => {
+            console.log("❌ Disconnected");
+            socketConnectedRef.current = false;
+        };
+
+        socket.on("connect", handleConnect);
+        socket.on("disconnect", handleDisconnect);
+
+        const handleSetPlayerSide = (side: Player) => {
+            setMyPlayer(side);
+            console.log("🧩 Your side:", side);
+        };
+
+        const handleSetCurrentPlayer = (player: Player) => {
+            setCurrentPlayer(player);
+            console.log("🎯 Current player set to:", player);
+        };
+
+        const handleOpponentMove = ({
+            move,
+            senderId,
+            hasMoreCaptures
+        }: {
+            move: Move & { from: Position };
+            senderId: string;
+            hasMoreCaptures?: boolean;
+        }) => {
+            if (senderId === socket.id) return;
+
+            console.log("📥 Received opponent move:", move, "HasMoreCaptures:", hasMoreCaptures);
+
+            setBoard((currentBoard) => {
+                const newBoard: Board = currentBoard.map((r) => [...r]);
+                const movingPiece = newBoard[move.from.row][move.from.col];
+                if (!movingPiece) return currentBoard;
+
+                newBoard[move.row][move.col] = movingPiece;
+                newBoard[move.from.row][move.from.col] = null;
+
+                if (move.capture) newBoard[move.capture.row][move.capture.col] = null;
+
+                if (
+                    (movingPiece.player === "red" && move.row === 7) ||
+                    (movingPiece.player === "black" && move.row === 0)
+                ) {
+                    newBoard[move.row][move.col]!.isKing = true;
+                }
+
+                // ตรวจผู้ชนะ
+                const redCount = newBoard.flat().filter((p) => p && p.player === "red").length;
+                const blackCount = newBoard.flat().filter((p) => p && p.player === "black").length;
+                if (redCount === 0) setWinner("black");
+                else if (blackCount === 0) setWinner("red");
+
+                return newBoard;
+            });
+
+            setHistory((prev) => [
+                ...prev,
+                {
+                    move,
+                    player: currentPlayerRef.current,
+                    turn: Math.ceil(turnRef.current / 2),
+                    timestamp: Date.now(),
+                },
+            ]);
+
+            // ✅ ถ้ายังกินต่อได้ ไม่เพิ่ม turn และไม่ clear selection
+            if (hasMoreCaptures) {
+                // ยังไม่เปลี่ยนตา - รอให้ฝั่งนั้นกินต่อ
+                console.log("⚡ Opponent can capture more - waiting...");
+            } else {
+                // จบตาแล้ว
+                setTurn((prev) => prev + 1);
+                setMustCapture(null);
+                setSelectedPiece(null);
+                setValidMoves([]);
+            }
+        };
+
+        const handleChangePlayer = ({ nextPlayer, senderId }: { nextPlayer: Player; senderId: string }) => {
+            if (senderId === socket.id) return;
+            console.log("🔄 Player changed to:", nextPlayer);
+            setCurrentPlayer(nextPlayer);
+        };
+
+        // ลงทะเบียน listeners
+        socket.on("setPlayerSide", handleSetPlayerSide);
+        socket.on("setCurrentPlayer", handleSetCurrentPlayer); // ✅ รับ currentPlayer จาก server
+        socket.on("opponentMove", handleOpponentMove);
+        socket.on("changePlayer", handleChangePlayer);
+
+        return () => {
+            socket.off("connect", handleConnect);
+            socket.off("disconnect", handleDisconnect);
+            socket.off("setPlayerSide", handleSetPlayerSide);
+            socket.off("setCurrentPlayer", handleSetCurrentPlayer);
+            socket.off("opponentMove", handleOpponentMove);
+            socket.off("changePlayer", handleChangePlayer);
+            socket.disconnect();
+            socketConnectedRef.current = false;
+        };
+    }, [roomId, user?.id]);
+
+    const handleCellClick = (row: number, col: number): void => {
+        if (!myPlayer || winner || currentPlayer !== myPlayer) return;
+
+        const piece = board[row][col];
+
+        // ✅ คลิกเลือกหมากของตัวเอง
+        if (piece && piece.player === currentPlayer && !mustCapture) {
+            const moves = getValidMoves(board, row, col, currentPlayer);
+            const hasCapture = moves.some((m) => m.capture);
+            const mustCaptureNow = checkForCaptures(currentPlayer);
+            if (mustCaptureNow && !hasCapture) return;
+
+            setSelectedPiece({ row, col });
+            setValidMoves(moves);
+        }
+
+        // ✅ คลิกช่องปลายทาง
+        else if (selectedPiece) {
+            const move = validMoves.find((m) => m.row === row && m.col === col);
+            if (move && roomId) {
+                const moveWithFrom = { ...move, from: selectedPiece };
+                applyMove(moveWithFrom, board, true);
+            } else {
+                setSelectedPiece(null);
+                setValidMoves([]);
+            }
+        }
+    };
 
     const checkForCaptures = (player: Player) => {
         for (let r = 0; r < 8; r++) {
             for (let c = 0; c < 8; c++) {
                 const piece = board[r][c];
-                if (piece && piece.player === player && getValidMoves(board, r, c, true).length > 0) return true;
+                if (piece && piece.player === player && getValidMoves(board, r, c, player, true).length > 0)
+                    return true;
             }
         }
         return false;
@@ -273,7 +368,6 @@ const GamePage = () => {
         setHistory([]);
         setTurn(1);
     };
-
 
     return (
         <>
