@@ -1,12 +1,12 @@
-import { Crown, User } from "lucide-react";
+import { Home, Trophy, User } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Board, Direction, GameHistory, Move, Position } from "../../../types/game";
+import type { Board, Direction, Game, GameHistory, Move, Position } from "../../../types/game";
 import type { Player } from "../../../types/user";
-import { getSquareNumber } from "../utils/getSquareNumber";
 import GameStatus from "../components/GameStatus";
 import { socket } from "../../../services/socket";
 import { useAuth } from "../../../contexts/useAuth";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import CheckersBoard from "../components/CheckersBoard";
 
 const GamePage = () => {
     const { roomId: paramRoomId } = useParams<{ roomId: string }>();
@@ -20,6 +20,8 @@ const GamePage = () => {
     const [history, setHistory] = useState<GameHistory>([]);
     const [turn, setTurn] = useState<number>(1);
     const [myPlayer, setMyPlayer] = useState<Player | null>(null);
+    const [game, setGame] = useState<Game>();
+    const navigate = useNavigate();
     const { user } = useAuth();
 
     const currentPlayerRef = useRef(currentPlayer);
@@ -36,7 +38,7 @@ const GamePage = () => {
         const board: Board = Array(8).fill(null).map(() => Array(8).fill(null));
 
         for (let row = 0; row < 2; row++) {
-            for (let col = 0; col < 8; col++) {
+            for (let col = 0; col < 1; col++) {
                 if ((row + col) % 2 === 1) board[row][col] = { player: "red", isKing: false };
             }
         }
@@ -61,11 +63,11 @@ const GamePage = () => {
         if (!piece || piece.player !== player) return [];
 
         const moves: Move[] = [];
-        const kingDirections: Direction[] = []; 
+        const kingDirections: Direction[] = [];
 
         // king เดินได้ทุกทิศหลายช่อง 
-        for (let i = 1; i < 8; i++) { 
-            kingDirections.push([-i, -i], [-i, i], [i, -i], [i, i]); 
+        for (let i = 1; i < 8; i++) {
+            kingDirections.push([-i, -i], [-i, i], [i, -i], [i, i]);
         }
 
         const directions: Direction[] = piece.isKing
@@ -191,7 +193,6 @@ const GamePage = () => {
             } else if (blackCount === 0) {
                 setWinner("red");
             }
-            // ไม่ต้อง setCurrentPlayer ที่นี่ - ให้ Server จัดการผ่าน changePlayer event
 
             // ส่ง socket ไปบอก server และ opponent
             if (switchTurn && roomId) {
@@ -224,13 +225,15 @@ const GamePage = () => {
 
         const handleSetPlayerSide = (side: Player) => {
             setMyPlayer(side);
-            console.log("🧩 Your side:", side);
         };
 
         const handleSetCurrentPlayer = (player: Player) => {
             setCurrentPlayer(player);
-            console.log("🎯 Current player set to:", player);
         };
+
+        const handleSetGame = (game: Game) => {
+            setGame(game);
+        }
 
         const handleOpponentMove = ({
             move,
@@ -242,8 +245,6 @@ const GamePage = () => {
             hasMoreCaptures?: boolean;
         }) => {
             if (senderId === socket.id) return;
-
-            console.log("📥 Received opponent move:", move, "HasMoreCaptures:", hasMoreCaptures);
 
             setBoard((currentBoard) => {
                 const newBoard: Board = currentBoard.map((r) => [...r]);
@@ -265,8 +266,12 @@ const GamePage = () => {
                 // ตรวจผู้ชนะ
                 const redCount = newBoard.flat().filter((p) => p && p.player === "red").length;
                 const blackCount = newBoard.flat().filter((p) => p && p.player === "black").length;
-                if (redCount === 0) setWinner("black");
-                else if (blackCount === 0) setWinner("red");
+                if (redCount === 0) {
+                    setWinner("black");
+                }
+                else if (blackCount === 0) {
+                    setWinner("red");
+                }
 
                 return newBoard;
             });
@@ -281,10 +286,10 @@ const GamePage = () => {
                 },
             ]);
 
-            // ✅ ถ้ายังกินต่อได้ ไม่เพิ่ม turn และไม่ clear selection
+            // ถ้ายังกินต่อได้ ไม่เพิ่ม turn และไม่ clear selection
             if (hasMoreCaptures) {
                 // ยังไม่เปลี่ยนตา - รอให้ฝั่งนั้นกินต่อ
-                console.log("⚡ Opponent can capture more - waiting...");
+                console.log("Opponent can capture more - waiting...");
             } else {
                 // จบตาแล้ว
                 setTurn((prev) => prev + 1);
@@ -296,15 +301,22 @@ const GamePage = () => {
 
         const handleChangePlayer = ({ nextPlayer, senderId }: { nextPlayer: Player; senderId: string }) => {
             if (senderId === socket.id) return;
-            console.log("🔄 Player changed to:", nextPlayer);
+            console.log("Player changed to:", nextPlayer);
             setCurrentPlayer(nextPlayer);
         };
 
+        const handleGameOver = ({ winnerColor, newRatings }: { winnerColor: Player; newRatings: { red: number; black: number } }) => {
+            console.log(newRatings);
+            setWinner(winnerColor);
+        }
+
         // ลงทะเบียน listeners
+        socket.on("gameFinished", handleGameOver);
         socket.on("setPlayerSide", handleSetPlayerSide);
-        socket.on("setCurrentPlayer", handleSetCurrentPlayer); // ✅ รับ currentPlayer จาก server
+        socket.on("setCurrentPlayer", handleSetCurrentPlayer); // รับ currentPlayer จาก server
         socket.on("opponentMove", handleOpponentMove);
         socket.on("changePlayer", handleChangePlayer);
+        socket.on("setGame", handleSetGame);
 
         return () => {
             socket.off("connect", handleConnect);
@@ -313,6 +325,8 @@ const GamePage = () => {
             socket.off("setCurrentPlayer", handleSetCurrentPlayer);
             socket.off("opponentMove", handleOpponentMove);
             socket.off("changePlayer", handleChangePlayer);
+            socket.off("setGame", handleSetGame);
+            socket.off("gameFinished", handleGameOver);
             socket.disconnect();
             socketConnectedRef.current = false;
         };
@@ -323,7 +337,7 @@ const GamePage = () => {
 
         const piece = board[row][col];
 
-        // ✅ คลิกเลือกหมากของตัวเอง
+        // คลิกเลือกหมากของตัวเอง
         if (piece && piece.player === currentPlayer && !mustCapture) {
             const moves = getValidMoves(board, row, col, currentPlayer);
             const hasCapture = moves.some((m) => m.capture);
@@ -334,7 +348,7 @@ const GamePage = () => {
             setValidMoves(moves);
         }
 
-        // ✅ คลิกช่องปลายทาง
+        // คลิกช่องปลายทาง
         else if (selectedPiece) {
             const move = validMoves.find((m) => m.row === row && m.col === col);
             if (move && roomId) {
@@ -358,16 +372,21 @@ const GamePage = () => {
         return false;
     };
 
-    const resetGame = () => {
-        setBoard(initializeBoard());
-        setCurrentPlayer("red");
-        setSelectedPiece(null);
-        setValidMoves([]);
-        setWinner(null);
-        setMustCapture(null);
-        setHistory([]);
-        setTurn(1);
+    useEffect(() => {
+        if (roomId && winner) {
+            socket.emit("gameOver", roomId, winner);
+        }
+    }, [winner, roomId]);
+
+    const handleBackToLobby = () => {
+        navigate("/play");
     };
+
+    const onSurrender = () => {
+        const newWinner = myPlayer === "black" ? "red" : "black";
+        socket.emit("gameOver", roomId, newWinner);
+    };
+
 
     return (
         <>
@@ -390,71 +409,27 @@ const GamePage = () => {
                             )}
                         </div>
                         <div>
-                            <div className="text-white font-bold text-sm">ผู้เล่น 1</div>
-                            <div className="text-gray-400 text-xs">Rating: 800</div>
+                            <div className="text-white font-bold text-sm">{game?.playerRed?.username}</div>
+                            <div className="text-gray-400 text-xs">Rating: {game?.playerRed?.rating}</div>
                         </div>
                     </div>
                     <div className="flex items-center gap-4">
                         <div className="text-right">
                             <div className="text-gray-400 text-xs">หมาก</div>
-                            <div className="text-xl font-bold text-red-500">{board.flat().filter(p => p && p.player === 'red').length}</div>
+                            <div className="text-xl font-bold text-red-500">
+                                {board.flat().filter((p) => p && p.player === "red").length}
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 {/* Board */}
-                <div className="relative z-10 border-[10px] border-[#262421] rounded-2xl shadow-2xl overflow-hidden">
-                    <div className="grid grid-cols-8">
-                        {board.map((row, rowIndex) =>
-                            row.map((cell, colIndex) => {
-                                const isLight = (rowIndex + colIndex) % 2 === 0;
-                                const isSelected = selectedPiece?.row === rowIndex && selectedPiece?.col === colIndex;
-                                const isValidMove = validMoves.some((m) => m.row === rowIndex && m.col === colIndex);
-
-                                return (
-                                    <div
-                                        key={`${rowIndex}-${colIndex}`}
-                                        onClick={() => handleCellClick(rowIndex, colIndex)}
-                                        className={`relative w-[80px] h-[80px] flex items-center justify-center cursor-pointer transition-all 
-                                            ${isLight ? "bg-[#eeeed2]" : "bg-[#769656]"}
-                                            ${isSelected ? "bg-[#baca44] shadow-inner" : ""}
-                                            ${isValidMove && !isSelected ? "bg-[#baca44] bg-opacity-60" : ""}
-                                            ${!isLight && !isSelected && !isValidMove ? "hover:bg-[#7ea05f]" : ""}`}
-                                    >
-                                        {cell && (
-                                            <div
-                                                className={`relative w-[56px] h-[56px] rounded-full flex items-center justify-center ${cell.player === "red"
-                                                    ? "bg-gradient-to-br from-red-600 to-red-800"
-                                                    : "bg-gradient-to-br from-gray-700 to-gray-900"
-                                                    } shadow-xl border-4 ${cell.player === "red" ? "border-red-900/50" : "border-black/50"
-                                                    } ${isSelected ? "scale-110 shadow-2xl" : "hover:scale-105"} transition-transform z-10`}
-                                            >
-                                                {cell.isKing && (
-                                                    <div className="relative">
-                                                        <Crown className="w-7 h-7 text-yellow-300 drop-shadow-lg" />
-                                                        <div className="absolute inset-0 animate-pulse">
-                                                            <Crown className="w-7 h-7 text-yellow-200 opacity-50" />
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        )}
-                                        {isValidMove && !cell && (
-                                            <div className="relative">
-                                                <div className="w-6 h-6 rounded-full bg-[#3d3935] bg-opacity-50 border-4 border-[#3d3935] border-opacity-80 animate-pulse" />
-                                            </div>
-                                        )}
-                                        {!isLight && (
-                                            <div className="absolute top-0.5 right-0.5 text-xs text-[#eeeed2] opacity-40 font-mono">
-                                                {getSquareNumber(rowIndex, colIndex)}
-                                            </div>
-                                        )}
-                                    </div>
-                                );
-                            })
-                        )}
-                    </div>
-                </div>
+                <CheckersBoard
+                    board={board}
+                    handleCellClick={handleCellClick}
+                    selectedPiece={selectedPiece}
+                    validMoves={validMoves}
+                />
 
                 {/* Bottom player card */}
                 <div className="relative z-10 flex items-center justify-between w-[640px] mt-2 bg-gradient-to-br from-[#262421] to-[#1a1816] border-2 border-[#3d3935] rounded-xl p-3 shadow-lg">
@@ -468,52 +443,58 @@ const GamePage = () => {
                             )}
                         </div>
                         <div>
-                            <div className="text-white font-bold text-sm">คุณ</div>
-                            <div className="text-gray-400 text-xs">Rating: 800</div>
+                            <div className="text-white font-bold text-sm">{game?.playerBlack?.username}</div>
+                            <div className="text-gray-400 text-xs">Rating: {game?.playerBlack?.rating}</div>
                         </div>
                     </div>
                     <div className="flex items-center gap-4">
                         <div className="text-right">
                             <div className="text-gray-400 text-xs">หมาก</div>
-                            <div className="text-xl font-bold text-gray-300">{board.flat().filter(p => p && p.player === 'black').length}</div>
+                            <div className="text-xl font-bold text-gray-300">
+                                {board.flat().filter((p) => p && p.player === "black").length}
+                            </div>
                         </div>
                     </div>
-                </div>
-
-                {/* Game status messages */}
-                <div className="relative z-10 mt-3 text-center">
-                    {winner ? (
-                        <div className="bg-gradient-to-r from-[#769656] to-[#81b64c] text-white py-2 px-5 rounded-xl inline-flex items-center gap-2 shadow-lg animate-bounce">
-                            <span className="text-xl">🎉</span>
-                            <span className="font-bold">
-                                {winner === "red" ? "ผู้เล่น 1" : "คุณ"}ชนะ!
-                            </span>
-                            <span className="text-xl">🎉</span>
-                        </div>
-                    ) : (
-                        <div className="flex items-center gap-2 justify-center text-sm">
-                            <div className={`w-2.5 h-2.5 rounded-full ${currentPlayer === "red" ? "bg-red-500" : "bg-gray-300"} animate-pulse`}></div>
-                            <span className="text-gray-400">
-                                ตาของ{" "}
-                                <span className={`font-bold ${currentPlayer === "red" ? "text-red-500" : "text-gray-300"}`}>
-                                    {currentPlayer === "red" ? "ผู้เล่น 1" : "คุณ"}
-                                </span>
-                            </span>
-                        </div>
-                    )}
-                    {mustCapture && (
-                        <div className="mt-2 bg-gradient-to-r from-orange-900/40 to-orange-800/40 border-2 border-orange-700 text-orange-300 py-1.5 px-3 rounded-xl inline-flex items-center gap-2 shadow-lg text-sm">
-                            <span>⚡</span>
-                            <span className="font-bold">กินหมากต่อได้!</span>
-                        </div>
-                    )}
                 </div>
             </div>
 
             {/* Right panel */}
             <div className="w-[35%] bg-[#262421] border-l border-[#3d3935] p-4">
-                <GameStatus board={board} history={history} resetGame={resetGame} />
+                <GameStatus board={board} history={history} game={game} onSurrender={onSurrender} />
             </div>
+
+            {/* Game Over Modal */}
+            {winner && (
+                <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 transition-opacity duration-300">
+                    <div className="relative bg-gradient-to-br from-[#262421] to-[#1a1816] border border-[#3d3935] rounded-2xl shadow-2xl w-[400px] p-6 text-center animate-fadeIn">
+                        {/* Trophy Badge */}
+                        <div className="absolute -top-10 left-1/2 -translate-x-1/2">
+                            <div className="w-20 h-20 bg-gradient-to-tr from-[#769656] to-[#81b64c] rounded-full flex items-center justify-center shadow-lg">
+                                <Trophy className="w-10 h-10 text-white drop-shadow-md" />
+                            </div>
+                        </div>
+
+                        <h2 className="text-white font-bold text-2xl mt-12">
+                            🎉 {winner === myPlayer ? "คุณชนะ!" : "คุณแพ้!"}
+                        </h2>
+                        <p className="text-gray-400 mt-2 text-sm">
+                            {winner === "red"
+                                ? `${game?.playerRed?.username} เป็นผู้ชนะ`
+                                : `${game?.playerBlack?.username} เป็นผู้ชนะ`}
+                        </p>
+
+                        <div className="flex justify-center gap-4 mt-6">
+                            <button
+                                onClick={() => handleBackToLobby()}
+                                className="flex items-center gap-2 bg-gradient-to-br from-[#3d3935] to-[#262421] border border-[#4d4945] text-gray-300 hover:text-white hover:border-[#81b64c] hover:from-[#81b64c]/10 transition-all px-4 py-2 rounded-xl"
+                            >
+                                <Home className="w-4 h-4" />
+                                กลับ Lobby
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </>
     );
 };

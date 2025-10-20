@@ -1,19 +1,26 @@
-import { RotateCcw, Settings, RefreshCcw, Copy, HelpCircle, Clock } from "lucide-react";
-import type { Board, GameHistory } from "../../../types/game";
+import { Flag, Clock, Copy, HelpCircle } from "lucide-react";
+import type { Board, Game, GameHistory } from "../../../types/game";
 import { getSquareNumber } from "../utils/getSquareNumber";
 
 interface GameStatusProps {
     board: Board;
     history: GameHistory;
-    resetGame: () => void;
+    game: Game | undefined;
+    onSurrender?: () => void;
 }
 
-const GameStatus = ({ board, history, resetGame }: GameStatusProps) => {
+const GameStatus = ({
+    board,
+    history,
+    game,
+    onSurrender,
+}: GameStatusProps) => {
     const redCount = board.flat().filter(p => p && p.player === "red").length;
     const blackCount = board.flat().filter(p => p && p.player === "black").length;
 
     return (
         <div className="h-full flex flex-col bg-gradient-to-br from-[#262421] to-[#1a1816] text-white rounded-2xl overflow-hidden shadow-xl">
+
             {/* Header */}
             <div className="px-5 py-4 border-b border-[#3d3935] bg-gradient-to-r from-[#2a2724] to-[#262421]">
                 <div className="flex justify-between items-center">
@@ -38,7 +45,7 @@ const GameStatus = ({ board, history, resetGame }: GameStatusProps) => {
                 </div>
             </div>
 
-            {/* Move List */}
+            {/* Move History */}
             <div className="flex-1 overflow-y-auto px-4 py-3 custom-scrollbar h-1.5">
                 {history.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-20 text-center">
@@ -67,7 +74,9 @@ const GameStatus = ({ board, history, resetGame }: GameStatusProps) => {
                                             key={i}
                                             className="hover:bg-[#3d3935]/50 transition-colors border-b border-[#3d3935]/30"
                                         >
-                                            <td className="py-2.5 text-gray-500 text-center font-mono text-xs">{i + 1}</td>
+                                            <td className="py-2.5 text-gray-500 text-center font-mono text-xs">
+                                                {i + 1}
+                                            </td>
                                             <td className="py-2.5 px-2">
                                                 {redMove && (
                                                     <div className="flex items-center gap-1.5 bg-red-900/20 px-2 py-1 rounded-lg border border-red-900/30">
@@ -98,17 +107,16 @@ const GameStatus = ({ board, history, resetGame }: GameStatusProps) => {
                             </tbody>
                         </table>
                     </div>
-
                 )}
             </div>
 
-            {/* Stats Section */}
+            {/* Player Stats */}
             <div className="border-t-2 border-[#3d3935] bg-gradient-to-br from-[#2a2724] to-[#1f1d1a] px-5 py-4">
                 <div className="space-y-3">
                     <div className="flex justify-between items-center p-3 bg-red-900/20 border border-red-900/30 rounded-xl">
                         <div className="flex items-center gap-2">
                             <div className="w-3 h-3 bg-red-500 rounded-full shadow-lg shadow-red-500/50"></div>
-                            <span className="text-gray-300 font-medium">ผู้เล่น 1</span>
+                            <span className="text-gray-300 font-medium">{game?.playerRed?.username}</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="text-2xl font-bold text-red-500">{redCount}</span>
@@ -119,7 +127,7 @@ const GameStatus = ({ board, history, resetGame }: GameStatusProps) => {
                     <div className="flex justify-between items-center p-3 bg-gray-800/40 border border-gray-700/40 rounded-xl">
                         <div className="flex items-center gap-2">
                             <div className="w-3 h-3 bg-gray-300 rounded-full shadow-lg shadow-gray-300/50"></div>
-                            <span className="text-gray-300 font-medium">คุณ</span>
+                            <span className="text-gray-300 font-medium">{game?.playerBlack?.username}</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="text-2xl font-bold text-gray-300">{blackCount}</span>
@@ -128,37 +136,22 @@ const GameStatus = ({ board, history, resetGame }: GameStatusProps) => {
                     </div>
                 </div>
 
-                {/* Game Info */}
                 <div className="mt-4 pt-3 border-t border-[#3d3935] flex justify-between text-xs text-gray-500">
                     <span>รอบที่: {Math.ceil(history.length / 2)}</span>
                     <span>เดินไปแล้ว: {history.length}</span>
                 </div>
             </div>
 
-            {/* Control Bar */}
+            {/* Control Bar (Always PvP) */}
             <div className="border-t-2 border-[#3d3935] px-5 py-4 bg-[#1f1d1a]">
                 <div className="flex items-center justify-center gap-3">
                     <button
-                        onClick={resetGame}
-                        className="group relative flex-1 bg-gradient-to-br from-[#769656] to-[#5a7542] hover:from-[#81b64c] hover:to-[#6a8552] text-white px-4 py-2.5 rounded-xl transition-all hover:scale-105 shadow-lg flex items-center justify-center gap-2 font-medium"
-                        title="เริ่มเกมใหม่"
+                        onClick={onSurrender}
+                        className="flex-1 bg-gradient-to-br from-red-600 to-red-800 hover:from-red-500 hover:to-red-700 text-white px-4 py-2.5 rounded-xl transition-all hover:scale-105 shadow-lg flex items-center justify-center gap-2 font-medium"
+                        title="ยอมแพ้"
                     >
-                        <RotateCcw size={18} />
-                        <span>เริ่มใหม่</span>
-                    </button>
-
-                    <button
-                        className="w-11 h-11 rounded-xl bg-[#3d3935] hover:bg-[#4b4743] flex items-center justify-center transition-all hover:scale-105"
-                        title="รีเฟรช"
-                    >
-                        <RefreshCcw size={18} className="text-gray-300" />
-                    </button>
-
-                    <button
-                        className="w-11 h-11 rounded-xl bg-[#3d3935] hover:bg-[#4b4743] flex items-center justify-center transition-all hover:scale-105"
-                        title="ตั้งค่า"
-                    >
-                        <Settings size={18} className="text-gray-300" />
+                        <Flag size={18} />
+                        <span>ยอมแพ้</span>
                     </button>
                 </div>
             </div>

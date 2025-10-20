@@ -1,3 +1,5 @@
+import type { Game } from "./game";
+
 export type Player = 'red' | 'black';
 
 export interface User {
@@ -7,13 +9,13 @@ export interface User {
   rating: number;
   socketId?: string | null;
   createdAt: string;
+  gamesAsBlack: Game[],
+  gamesAsRed: Game[],
 }
 
 export interface AuthUser extends User {
   token: string;
 }
-
-
 
 export interface AuthContextType {
   user: AuthUser | null;
