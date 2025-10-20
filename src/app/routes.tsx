@@ -6,6 +6,8 @@ import AppLayout from "./AppLayout";
 import { RequireGuest } from "./RequireGuest";
 import LobbyPage from "../features/game/page/LobbyPage";
 import GamePage from "../features/game/page/GamePage";
+import ProfilePage from "../features/profile/page/ProfilePage";
+import LeaderBoardPage from "../features/leaderboard/page/LeaderBoardPage";
 
 export const router = createBrowserRouter([
   {
@@ -15,21 +17,33 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       { path: "play", element: <LobbyPage /> },
       { path: "play/:roomId", element: <GamePage /> },
-      { 
-        path: "login", 
+      {
+        path: "login",
         element: (
           <RequireGuest>
             <LoginPage />
           </RequireGuest>
-        ) 
+        )
       },
-      { 
-        path: "register", 
+      {
+        path: "register",
         element: (
           <RequireGuest>
             <RegisterPage />
           </RequireGuest>
-        ) 
+        )
+      },
+      {
+        path: "profile",
+        element: (
+            <ProfilePage />
+        )
+      },
+      {
+        path: "leaderboard",
+        element: (
+            <LeaderBoardPage />
+        )
       },
       { path: "*", element: <div>404 Not Found</div> },
     ],
