@@ -15,11 +15,9 @@ const LeaderBoardPage = () => {
                 setLoading(true);
                 const data = await fetchAllUser();
                 // เรียงลำดับตาม rating สูงสุด
-                console.log(data);
                 const sortedUsers = Array.isArray(data) 
                     ? data.sort((a, b) => b.rating - a.rating)
                     : [];
-                console.log(sortedUsers);
                 setUsers(sortedUsers);
             } catch (error) {
                 console.error("Error fetching leaderboard:", error);

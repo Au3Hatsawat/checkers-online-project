@@ -1,12 +1,15 @@
 import { Outlet } from "react-router-dom";
 import NavigateBar from "../components/NavigateBar";
+import { AuthProvider } from "./AuthProvider";
 
 const AppLayout = () => {
     return (
-        <div className="min-h-screen bg-[#312e2b] flex">
-            <NavigateBar />
-            <Outlet />
-        </div >
+        <AuthProvider>
+            <div className="min-h-screen bg-[#312e2b] flex">
+                <NavigateBar />
+                <Outlet />
+            </div >
+        </AuthProvider>
     )
 }
 
