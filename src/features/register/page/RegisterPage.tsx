@@ -1,6 +1,6 @@
 import { Crown, Mail, Lock, User, ArrowRight } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { register } from "../../../services/auth";
 
 const RegisterPage = () => {
@@ -16,6 +16,7 @@ const RegisterPage = () => {
         password: "",
         confirmPassword: ""
     });
+    const navigate = useNavigate();
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
@@ -54,9 +55,8 @@ const RegisterPage = () => {
     const handleSubmit = async () => {
         try {
             if (validateForm()) {
-                console.log("Form submitted:", formData);
-                const response = await register(formData.username , formData.email , formData.password);
-                console.log(response);
+                await register(formData.username , formData.email , formData.password);
+                navigate("/login");
             } else {
                 throw errors
             }

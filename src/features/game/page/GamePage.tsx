@@ -38,7 +38,7 @@ const GamePage = () => {
         const board: Board = Array(8).fill(null).map(() => Array(8).fill(null));
 
         for (let row = 0; row < 2; row++) {
-            for (let col = 0; col < 1; col++) {
+            for (let col = 0; col < 8; col++) {
                 if ((row + col) % 2 === 1) board[row][col] = { player: "red", isKing: false };
             }
         }

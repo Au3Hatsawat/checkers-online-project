@@ -1,4 +1,4 @@
-import { Home, Play, LogIn, UserPlus, Crown, User, LogOut, Settings, Trophy } from "lucide-react"
+import { Home, Play, LogIn, UserPlus, Crown, User, LogOut, Trophy } from "lucide-react"
 import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/useAuth";
 
@@ -57,18 +57,6 @@ const NavigateBar = () => {
                         <Trophy className="text-yellow-500" size={20} />
                         <div className="absolute left-full ml-2 px-2 py-1 bg-[#3d3935] text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                             อันดับ
-                        </div>
-                    </Link>
-
-                    {/* Settings */}
-                    <Link
-                        to={"settings"}
-                        className="w-10 h-10 flex items-center justify-center rounded-lg bg-[#3d3935] hover:bg-[#4a4541] transition-all group relative"
-                        title="ตั้งค่า"
-                    >
-                        <Settings className="text-gray-400 group-hover:text-white transition-colors" size={20} />
-                        <div className="absolute left-full ml-2 px-2 py-1 bg-[#3d3935] text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                            ตั้งค่า
                         </div>
                     </Link>
 
