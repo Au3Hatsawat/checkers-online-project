@@ -1,4 +1,4 @@
-import { Swords, RefreshCw, Trophy, X, Crown, Medal, User as UserIcon, TrendingUp } from "lucide-react";
+import { Swords, RefreshCw, Trophy, X, Crown, Medal, User as UserIcon, TrendingUp, Sparkles, Target, Zap, Star, Activity } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "../../../contexts/useAuth";
 import { useNavigate } from "react-router-dom";
@@ -25,7 +25,7 @@ const LobbyPage = () => {
         setLoading(true);
         const data = await fetchAllUser();
         const sortedUsers = Array.isArray(data) 
-          ? data.sort((a, b) => b.rating - a.rating).slice(0, 5)
+          ? data.sort((a, b) => b.rating - a.rating).slice(0, 10)
           : [];
         setUsers(sortedUsers);
       } catch (error) {
@@ -90,11 +90,18 @@ const LobbyPage = () => {
     return "Beginner";
   };
 
+  const getRatingBadgeGradient = (rating: number) => {
+    if (rating >= 1600) return "from-purple-500 to-pink-500";
+    if (rating >= 1400) return "from-yellow-500 to-orange-500";
+    if (rating >= 1200) return "from-blue-500 to-cyan-500";
+    return "from-gray-500 to-gray-600";
+  };
+
   const getRankIcon = (rank: number) => {
     switch (rank) {
-      case 1: return <Crown className="w-5 h-5 text-yellow-400" />;
-      case 2: return <Medal className="w-5 h-5 text-gray-400" />;
-      case 3: return <Medal className="w-5 h-5 text-orange-600" />;
+      case 1: return <Crown className="w-5 h-5 text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.6)]" />;
+      case 2: return <Medal className="w-5 h-5 text-gray-300 drop-shadow-[0_0_8px_rgba(209,213,219,0.4)]" />;
+      case 3: return <Medal className="w-5 h-5 text-orange-500 drop-shadow-[0_0_8px_rgba(249,115,22,0.4)]" />;
       default: return null;
     }
   };
@@ -111,185 +118,311 @@ const LobbyPage = () => {
   }, [navigate, stopSearching]);
 
   return (
-    <div className="flex flex-1 bg-[#1a1816] text-white overflow-hidden">
-      {/* Left Panel - Profile & Quick Play */}
-      <div className="flex-1 flex flex-col items-center justify-center p-8 relative overflow-hidden">
-        {/* Background decoration */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-20 right-20 w-96 h-96 bg-[#769656] rounded-full opacity-10 blur-3xl"></div>
-          <div className="absolute bottom-20 left-20 w-96 h-96 bg-[#81b64c] rounded-full opacity-10 blur-3xl"></div>
+    <div className="flex flex-1 flex-col bg-gradient-to-br from-[#1a1816] via-[#262421] to-[#1a1816] text-white overflow-hidden relative">
+      
+      {/* Animated Background Effects */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        {/* Glowing orbs */}
+        <div className="absolute top-20 left-1/4 w-[600px] h-[600px] bg-[#769656] rounded-full opacity-5 blur-3xl animate-pulse [animation-duration:8s]"></div>
+        <div className="absolute bottom-20 right-1/4 w-[700px] h-[700px] bg-[#a3d977] rounded-full opacity-5 blur-3xl animate-pulse [animation-duration:10s] [animation-delay:2s]"></div>
+        
+        {/* Checkered pattern overlay */}
+        <div className="absolute inset-0 opacity-[0.015]" 
+             style={{
+               backgroundImage: `repeating-linear-gradient(45deg, #769656 0, #769656 40px, transparent 40px, transparent 80px),
+                                repeating-linear-gradient(-45deg, #769656 0, #769656 40px, transparent 40px, transparent 80px)`
+             }}>
         </div>
 
-        <div className="relative z-10 w-full max-w-xl space-y-6">
-          {/* User Profile Card */}
-          {user && (
-            <div className="bg-gradient-to-br from-[#262421] to-[#1a1816] border-2 border-[#3d3935] rounded-2xl p-6 shadow-2xl">
-              <div className="flex items-center gap-6">
-                <div className="w-20 h-20 bg-gradient-to-br from-[#769656] to-[#81b64c] rounded-xl flex items-center justify-center shadow-lg">
-                  <UserIcon className="w-10 h-10 text-white" />
-                </div>
-                <div className="flex-1">
-                  <h2 className="text-2xl font-bold text-white mb-1">{user.username}</h2>
-                  <span className={`inline-block px-3 py-1 rounded-lg text-xs font-bold bg-[#1a1816] border border-[#3d3935] ${getRatingColor(user.rating)}`}>
-                    {getRatingTier(user.rating)}
-                  </span>
-                </div>
-                <div className="text-center bg-gradient-to-br from-[#769656] to-[#81b64c] rounded-xl px-6 py-4 shadow-lg">
-                  <div className="text-gray-200 text-xs font-medium mb-1">Rating</div>
-                  <div className="text-3xl font-bold text-white">{user.rating}</div>
-                </div>
-              </div>
-
-              {/* Stats */}
-              <div className="grid grid-cols-3 gap-3 mt-6">
-                <div className="bg-[#1a1816] border border-[#3d3935] rounded-xl p-3 text-center">
-                  <div className="text-xs text-gray-400 mb-1">เกมทั้งหมด</div>
-                  <div className="text-2xl font-bold text-white">{userStats.totalGames}</div>
-                </div>
-                <div className="bg-[#1a1816] border border-[#3d3935] rounded-xl p-3 text-center">
-                  <div className="text-xs text-gray-400 mb-1">ชนะ</div>
-                  <div className="text-2xl font-bold text-green-400">{userStats.wins}</div>
-                </div>
-                <div className="bg-[#1a1816] border border-[#3d3935] rounded-xl p-3 text-center">
-                  <div className="text-xs text-gray-400 mb-1">อัตราชนะ</div>
-                  <div className="text-2xl font-bold text-yellow-400">
-                    {userStats.totalGames > 0 ? Math.round((userStats.wins / userStats.totalGames) * 100) : 0}%
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Quick Play Section */}
-          <div className="bg-gradient-to-br from-[#262421] to-[#1a1816] border-2 border-[#3d3935] rounded-2xl p-8 shadow-2xl">
-            <h2 className="text-3xl font-bold text-white mb-6 flex items-center justify-center gap-3">
-              <Swords className="w-8 h-8 text-[#81b64c]" />
-              Quick Play
-            </h2>
-
-            {!isSearching ? (
-              <button
-                onClick={startSearching}
-                className="w-full flex items-center justify-center gap-3 bg-gradient-to-br from-[#769656] to-[#5a7542] hover:from-[#81b64c] hover:to-[#6a8552] text-white py-5 rounded-xl text-xl font-bold shadow-xl transition-all transform hover:scale-105"
-              >
-                <Swords className="w-6 h-6" />
-                เริ่มจับคู่
-              </button>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex items-center justify-center gap-4 bg-gradient-to-br from-[#769656] to-[#5a7542] py-5 rounded-xl shadow-xl">
-                  <RefreshCw className="w-6 h-6 text-white animate-spin" />
-                  <span className="text-xl font-bold text-white">
-                    กำลังค้นหา... {formatTime(elapsedTime)}
-                  </span>
-                </div>
-                <button
-                  onClick={stopSearching}
-                  className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white py-3 rounded-xl font-bold transition-all"
-                >
-                  <X className="w-5 h-5" />
-                  ยกเลิก
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        {/* Floating particles */}
+        {[...Array(12)].map((_, i) => (
+          <div
+            key={i}
+            className="absolute w-1 h-1 bg-[#a3d977] rounded-full opacity-30"
+            style={{
+              left: `${5 + i * 8}%`,
+              top: `${15 + (i % 5) * 15}%`,
+              animation: `floatParticle ${8 + i * 1.5}s ease-in-out infinite`,
+              animationDelay: `${i * 0.5}s`
+            }}
+          />
+        ))}
       </div>
 
-      {/* Right Panel - Top 5 Leaderboard */}
-      <div className="w-[420px] bg-[#262421] border-l border-[#3d3935] p-6 overflow-y-auto">
-        <div className="sticky top-0">
-          <div className="flex items-center gap-2 mb-6">
-            <Trophy className="w-6 h-6 text-[#81b64c]" />
-            <h3 className="text-2xl font-bold text-white">Top 5 Players</h3>
-          </div>
+      <style>{`
+        @keyframes floatParticle {
+          0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.2; }
+          50% { transform: translate(25px, -35px) scale(1.3); opacity: 0.5; }
+        }
+        @keyframes shimmer {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(100%); }
+        }
+        @keyframes slideDown {
+          from { opacity: 0; transform: translateY(-20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
 
-          {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <RefreshCw className="w-8 h-8 text-[#81b64c] animate-spin" />
-            </div>
-          ) : users.length === 0 ? (
-            <div className="text-center py-12 text-gray-400">
-              <Trophy className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <p>ยังไม่มีผู้เล่นในระบบ</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {users.map((player, index) => {
-                const rank = index + 1;
-                const isCurrentUser = user?.id === player.id;
+      {/* Main Content Container */}
+      <div className="relative z-10 flex-1 flex flex-col p-6 gap-6 max-w-[1800px] mx-auto w-full">
+        
+        {/* Top Section - Profile & Stats */}
+        {user && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6" style={{ animation: 'slideDown 0.6s ease-out' }}>
+            
+            {/* Profile Card - Spans 2 columns */}
+            <div className="lg:col-span-2 group relative bg-gradient-to-br from-[#2a2724] to-[#1a1816] border-2 border-[#3d3935] hover:border-[#769656]/50 rounded-3xl p-8 shadow-2xl transition-all duration-300 overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-br from-[#769656]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              
+              <div className="relative flex items-start gap-8">
+                {/* Avatar Section */}
+                <div className="relative shrink-0">
+                  <div className="absolute inset-0 bg-gradient-to-br from-[#a3d977] to-[#769656] rounded-3xl blur-2xl opacity-50 animate-pulse"></div>
+                  <div className="relative w-32 h-32 bg-gradient-to-br from-[#769656] to-[#81b64c] rounded-3xl flex items-center justify-center shadow-2xl ring-4 ring-[#3d3935] group-hover:ring-[#769656]/30 transition-all duration-300">
+                    <UserIcon className="w-16 h-16 text-white drop-shadow-lg" />
+                  </div>
+                  <div className="absolute -top-3 -right-3 w-10 h-10 bg-gradient-to-br from-[#a3d977] to-[#81b64c] rounded-full flex items-center justify-center shadow-xl animate-pulse">
+                    <Star className="w-5 h-5 text-white fill-white" />
+                  </div>
+                </div>
 
-                return (
-                  <div
-                    key={player.id}
-                    className={`bg-gradient-to-br from-[#262421] to-[#1a1816] border-2 ${
-                      rank === 1 ? 'border-yellow-500/50' :
-                      rank === 2 ? 'border-gray-400/50' :
-                      rank === 3 ? 'border-orange-500/50' :
-                      'border-[#3d3935]'
-                    } rounded-xl p-4 hover:border-[#81b64c] transition-all ${
-                      isCurrentUser ? 'ring-2 ring-[#81b64c]' : ''
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      {/* Rank */}
-                      <div className="w-10 flex items-center justify-center">
-                        {rank <= 3 ? (
-                          getRankIcon(rank)
-                        ) : (
-                          <span className="text-lg font-bold text-gray-500">
-                            #{rank}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Avatar */}
-                      <div className={`w-12 h-12 bg-gradient-to-br from-[#769656] to-[#81b64c] rounded-lg flex items-center justify-center ${
-                        rank === 1 ? 'ring-2 ring-yellow-400' :
-                        rank === 2 ? 'ring-2 ring-gray-400' :
-                        rank === 3 ? 'ring-2 ring-orange-600' : ''
-                      }`}>
-                        <UserIcon className="w-6 h-6 text-white" />
-                      </div>
-
-                      {/* Info */}
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-white font-bold">
-                            {player.username}
-                          </span>
-                          {isCurrentUser && (
-                            <span className="text-xs bg-[#81b64c] text-white px-2 py-0.5 rounded-full">
-                              คุณ
-                            </span>
-                          )}
-                        </div>
-                        <span className={`text-xs font-medium ${getRatingColor(player.rating)}`}>
-                          {getRatingTier(player.rating)}
+                {/* User Info & Stats */}
+                <div className="flex-1 space-y-6">
+                  <div>
+                    <h2 className="text-4xl font-black text-white mb-3 tracking-tight">
+                      {user.username}
+                    </h2>
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <span className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r ${getRatingBadgeGradient(user.rating)} shadow-lg`}>
+                        <Target className="w-4 h-4" />
+                        {getRatingTier(user.rating)}
+                      </span>
+                      <div className="flex items-center gap-2 px-4 py-2 bg-[#1a1816] border border-[#3d3935] rounded-xl">
+                        <Activity className="w-4 h-4 text-[#a3d977]" />
+                        <span className="text-sm font-bold text-gray-300">
+                          Rating: <span className="text-[#a3d977]">{user.rating}</span>
                         </span>
-                      </div>
-
-                      {/* Rating */}
-                      <div className={`text-2xl font-bold ${getRatingColor(player.rating)}`}>
-                        {Math.floor(player.rating)}
                       </div>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
 
-          {/* View All Button */}
-          {users.length > 0 && (
-            <button
-              onClick={() => navigate('/leaderboard')}
-              className="w-full mt-6 flex items-center justify-center gap-2 bg-gradient-to-br from-[#262421] to-[#1a1816] border-2 border-[#3d3935] hover:border-[#81b64c] text-white py-3 rounded-xl font-bold transition-all"
-            >
-              <TrendingUp className="w-5 h-5" />
-              ดูทั้งหมด
-            </button>
-          )}
+                  {/* Stats Row */}
+                  <div className="grid grid-cols-3 gap-4">
+                    {[
+                      { label: 'เกมทั้งหมด', value: userStats.totalGames, icon: Target, gradient: 'from-blue-500 to-cyan-500' },
+                      { label: 'ชนะ', value: userStats.wins, icon: Trophy, gradient: 'from-green-500 to-emerald-500' },
+                      { label: 'อัตราชนะ', value: userStats.totalGames > 0 ? `${Math.round((userStats.wins / userStats.totalGames) * 100)}%` : '0%', icon: TrendingUp, gradient: 'from-yellow-500 to-orange-500' }
+                    ].map((stat, index) => (
+                      <div key={index} className="relative group/stat bg-[#1a1816]/60 backdrop-blur-sm border border-[#3d3935] rounded-2xl p-4 hover:border-[#769656]/30 transition-all duration-300 overflow-hidden">
+                        <div className={`absolute inset-0 bg-gradient-to-br ${stat.gradient} opacity-0 group-hover/stat:opacity-5 transition-opacity duration-300`}></div>
+                        <div className="relative">
+                          <div className="flex items-center gap-2 mb-2">
+                            <div className={`p-1.5 rounded-lg bg-gradient-to-br ${stat.gradient}`}>
+                              <stat.icon className="w-3.5 h-3.5 text-white" />
+                            </div>
+                            <div className="text-xs text-gray-400 font-medium">{stat.label}</div>
+                          </div>
+                          <div className="text-3xl font-black text-white">
+                            {stat.value}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Rating Card */}
+            <div className="relative group bg-gradient-to-br from-[#2a2724] to-[#1a1816] border-2 border-[#3d3935] hover:border-[#769656]/50 rounded-3xl p-8 shadow-2xl transition-all duration-300 overflow-hidden flex flex-col items-center justify-center">
+              <div className="absolute inset-0 bg-gradient-to-br from-[#a3d977]/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <div className="relative text-center space-y-4">
+                <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-[#769656] to-[#81b64c] rounded-2xl shadow-2xl">
+                  <Zap className="w-10 h-10 text-white" />
+                </div>
+                <div>
+                  <div className="text-sm text-gray-400 font-bold uppercase tracking-wider mb-2">Current Rating</div>
+                  <div className="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#a3d977] via-[#81b64c] to-[#769656]">
+                    {user.rating}
+                  </div>
+                </div>
+                <div className="pt-4 border-t border-[#3d3935]">
+                  <div className="text-xs text-gray-500">ระดับถัดไป</div>
+                  <div className="text-sm font-bold text-[#a3d977] mt-1">
+                    {user.rating >= 1600 ? "MAX LEVEL!" : 
+                     user.rating >= 1400 ? `Master (${1600 - user.rating} คะแนน)` :
+                     user.rating >= 1200 ? `Expert (${1400 - user.rating} คะแนน)` :
+                     `Advanced (${1200 - user.rating} คะแนน)`}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Bottom Section - Quick Play & Leaderboard */}
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 flex-1" style={{ animation: 'slideDown 0.6s ease-out 0.2s backwards' }}>
+          
+          {/* Quick Play - Spans 2 columns */}
+          <div className="lg:col-span-2 relative bg-gradient-to-br from-[#2a2724] to-[#1a1816] border-2 border-[#3d3935] rounded-3xl p-8 shadow-2xl overflow-hidden flex flex-col justify-center">
+            <div className="absolute inset-0 bg-gradient-to-br from-[#769656]/5 to-transparent opacity-50"></div>
+            
+            <div className="relative space-y-8">
+              <div className="text-center">
+                <div className="inline-flex items-center gap-3 mb-4">
+                  <div className="w-14 h-14 bg-gradient-to-br from-[#769656] to-[#81b64c] rounded-2xl flex items-center justify-center shadow-xl">
+                    <Swords className="w-7 h-7 text-white" />
+                  </div>
+                  <h2 className="text-5xl font-black text-white tracking-tight">
+                    Quick Play
+                  </h2>
+                  <div className="w-14 h-14 bg-gradient-to-br from-[#81b64c] to-[#769656] rounded-2xl flex items-center justify-center shadow-xl">
+                    <Zap className="w-7 h-7 text-white" />
+                  </div>
+                </div>
+                <p className="text-gray-400 text-sm">จับคู่อัตโนมัติกับผู้เล่นที่มีระดับใกล้เคียง</p>
+              </div>
+
+              {!isSearching ? (
+                <button
+                  onClick={startSearching}
+                  className="group relative w-full overflow-hidden rounded-2xl shadow-2xl"
+                >
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#769656] via-[#81b64c] to-[#a3d977] transition-transform duration-300 group-hover:scale-105"></div>
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#a3d977] to-[#769656] opacity-0 group-hover:opacity-100 blur-3xl transition-opacity duration-300"></div>
+                  <div className="relative flex items-center justify-center gap-4 py-8 text-white">
+                    <Swords className="w-8 h-8" />
+                    <span className="text-3xl font-black tracking-wide">เริ่มจับคู่</span>
+                    <Sparkles className="w-8 h-8" />
+                  </div>
+                </button>
+              ) : (
+                <div className="space-y-4">
+                  <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#769656] to-[#81b64c] p-8 shadow-2xl">
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-[shimmer_2s_infinite]"></div>
+                    <div className="relative flex flex-col items-center gap-4">
+                      <RefreshCw className="w-12 h-12 text-white animate-spin" />
+                      <div className="text-center">
+                        <div className="text-3xl font-black text-white mb-2">กำลังค้นหา...</div>
+                        <div className="text-2xl font-mono text-white/90">{formatTime(elapsedTime)}</div>
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={stopSearching}
+                    className="w-full flex items-center justify-center gap-3 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white py-5 rounded-2xl text-xl font-bold shadow-xl transition-all transform hover:scale-105"
+                  >
+                    <X className="w-6 h-6" />
+                    ยกเลิกการค้นหา
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Leaderboard - Spans 3 columns */}
+          <div className="lg:col-span-3 relative bg-gradient-to-br from-[#2a2724] to-[#1a1816] border-2 border-[#3d3935] rounded-3xl p-8 shadow-2xl overflow-hidden">
+            <div className="h-full flex flex-col">
+              {/* Header */}
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-gradient-to-br from-[#769656] to-[#81b64c] rounded-xl flex items-center justify-center shadow-lg">
+                    <Trophy className="w-6 h-6 text-white" />
+                  </div>
+                  <h3 className="text-3xl font-black text-white tracking-tight">Leaderboard</h3>
+                </div>
+                <button
+                  onClick={() => navigate('/leaderboard')}
+                  className="group flex items-center gap-2 px-4 py-2 bg-[#1a1816] border border-[#3d3935] hover:border-[#769656] rounded-xl transition-all duration-300"
+                >
+                  <span className="text-sm font-bold text-gray-300 group-hover:text-white">ดูทั้งหมด</span>
+                  <TrendingUp className="w-4 h-4 text-[#769656]" />
+                </button>
+              </div>
+
+              {/* Leaderboard Content */}
+              <div className="flex-1 overflow-y-auto pr-2 space-y-3">
+                {loading ? (
+                  <div className="flex flex-col items-center justify-center h-full">
+                    <div className="relative">
+                      <div className="absolute inset-0 bg-[#769656] rounded-full blur-xl opacity-50 animate-pulse"></div>
+                      <RefreshCw className="relative w-12 h-12 text-[#81b64c] animate-spin" />
+                    </div>
+                    <p className="mt-6 text-gray-400 font-medium">กำลังโหลด...</p>
+                  </div>
+                ) : users.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-full text-center">
+                    <div className="w-20 h-20 bg-[#3d3935] rounded-2xl flex items-center justify-center mb-4">
+                      <Trophy className="w-10 h-10 text-gray-600" />
+                    </div>
+                    <p className="text-gray-500 font-medium">ยังไม่มีผู้เล่นในระบบ</p>
+                  </div>
+                ) : (
+                  users.map((player, index) => {
+                    const rank = index + 1;
+                    const isCurrentUser = user?.id === player.id;
+
+                    return (
+                      <div
+                        key={player.id}
+                        className={`group relative bg-gradient-to-r from-[#1a1816] to-[#262421] border-2 rounded-xl p-4 transition-all duration-300 hover:scale-[1.01] ${
+                          rank === 1 ? 'border-yellow-500/40 hover:border-yellow-500/60' :
+                          rank === 2 ? 'border-gray-400/40 hover:border-gray-400/60' :
+                          rank === 3 ? 'border-orange-500/40 hover:border-orange-500/60' :
+                          'border-[#3d3935] hover:border-[#769656]/40'
+                        } ${isCurrentUser ? 'ring-2 ring-[#81b64c]' : ''}`}
+                      >
+                        <div className="flex items-center gap-4">
+                          {/* Rank */}
+                          <div className="w-10 flex items-center justify-center shrink-0">
+                            {rank <= 3 ? (
+                              getRankIcon(rank)
+                            ) : (
+                              <span className="text-lg font-black text-gray-600">
+                                #{rank}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Avatar */}
+                          <div className={`relative w-12 h-12 bg-gradient-to-br from-[#769656] to-[#81b64c] rounded-lg flex items-center justify-center shadow-lg shrink-0 ${
+                            rank === 1 ? 'ring-2 ring-yellow-400/50' :
+                            rank === 2 ? 'ring-2 ring-gray-300/50' :
+                            rank === 3 ? 'ring-2 ring-orange-500/50' : ''
+                          }`}>
+                            <UserIcon className="w-6 h-6 text-white" />
+                          </div>
+
+                          {/* Info */}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-0.5">
+                              <span className="text-base font-bold text-white truncate">
+                                {player.username}
+                              </span>
+                              {isCurrentUser && (
+                                <span className="shrink-0 px-2 py-0.5 text-xs bg-gradient-to-r from-[#769656] to-[#81b64c] text-white rounded-full font-bold">
+                                  YOU
+                                </span>
+                              )}
+                            </div>
+                            <span className={`text-xs font-bold ${getRatingColor(player.rating)}`}>
+                              {getRatingTier(player.rating)}
+                            </span>
+                          </div>
+
+                          {/* Rating */}
+                          <div className={`text-2xl font-black ${getRatingColor(player.rating)} shrink-0`}>
+                            {Math.floor(player.rating)}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

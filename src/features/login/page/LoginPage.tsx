@@ -11,7 +11,6 @@ const LoginPage = () => {
     });
     const [error, setError] = useState("");
     const [showPassword, setShowPassword] = useState(false);
-    const [rememberMe, setRememberMe] = useState(false);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
@@ -26,7 +25,7 @@ const LoginPage = () => {
             await login(formData.email, formData.password);
         } catch (error: unknown) {
             if (error instanceof Error) {
-                setError(error.message);
+                setError("เข้าสู่ระบบไม่สำเร็จ");
             } else {
                 setError("เข้าสู่ระบบไม่สำเร็จ");
             }
@@ -38,8 +37,8 @@ const LoginPage = () => {
             {/* Logo & Title */}
             <div className="text-center mb-8">
                 <div className="flex items-center justify-center gap-3 mb-3">
-                    <div className="w-12 h-12 bg-gradient-to-br from-[#769656] to-[#5a7542] rounded-lg flex items-center justify-center shadow-xl">
-                        <Crown className="w-8 h-8 text-yellow-300" />
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#a3d977] via-[#81b64c] to-[#769656] shadow-2xl flex items-center justify-center transform group-hover:scale-110 transition-all duration-500" style={{ boxShadow: '0 20px 50px rgba(118, 150, 86, 0.4), inset 0 -10px 20px rgba(0, 0, 0, 0.2)' }}>
+                        <Crown className="text-[#1a1816]" strokeWidth={2.5} />
                     </div>
                     <h1 className="text-4xl font-bold text-white">เข้าสู่ระบบ</h1>
                 </div>
@@ -103,22 +102,6 @@ const LoginPage = () => {
                         </div>
                     </div>
 
-                    {/* Remember Me & Forgot Password */}
-                    <div className="flex items-center justify-between text-sm">
-                        <label className="flex items-center gap-2 cursor-pointer text-gray-400 hover:text-gray-300 transition-colors">
-                            <input
-                                type="checkbox"
-                                checked={rememberMe}
-                                onChange={(e) => setRememberMe(e.target.checked)}
-                                className="w-4 h-4 bg-[#3d3935] border-[#4a4541] rounded focus:ring-[#769656] focus:ring-2 text-[#769656] cursor-pointer"
-                            />
-                            <span>จดจำฉันไว้</span>
-                        </label>
-                        <a href="/forgot-password" className="text-[#769656] hover:text-[#81b64c] font-bold transition-colors">
-                            ลืมรหัสผ่าน?
-                        </a>
-                    </div>
-
                     {/* Submit Button */}
                     <button
                         onClick={handleSubmit}
@@ -149,13 +132,6 @@ const LoginPage = () => {
                         {" "}และเริ่มเล่นเลย!
                     </p>
                 </div>
-            </div>
-
-            {/* Guest Login */}
-            <div className="mt-6">
-                <button className="text-gray-400 hover:text-white text-sm transition-colors underline">
-                    เล่นแบบไม่ลงทะเบียน
-                </button>
             </div>
         </div>
     );

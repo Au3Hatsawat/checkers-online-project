@@ -8,8 +8,8 @@ const NavigateBar = () => {
     return (
         <div className="sticky top-0 w-16 h-[100vh] bg-[#262421] flex flex-col items-center py-4 border-r border-[#3d3935]">
             {/* Logo */}
-            <div className="w-10 h-10 bg-gradient-to-br from-[#769656] to-[#5a7542] rounded flex items-center justify-center text-white font-bold text-xl mb-6">
-                <Crown className="text-yellow-300" />
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#a3d977] via-[#81b64c] to-[#769656] shadow-2xl flex items-center justify-center transform group-hover:scale-110 transition-all duration-500" style={{ boxShadow: '0 20px 50px rgba(118, 150, 86, 0.4), inset 0 -10px 20px rgba(0, 0, 0, 0.2)' }}>
+                <Crown className="text-[#1a1816]" strokeWidth={2.5} />
             </div>
 
             {/* Main Navigation */}
