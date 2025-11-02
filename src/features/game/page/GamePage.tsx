@@ -389,113 +389,193 @@ const GamePage = () => {
 
 
     return (
-        <>
-            {/* Main area (center board) */}
-            <div className="flex flex-col items-center justify-center flex-1 py-4 relative overflow-hidden">
-                {/* Background decoration */}
-                <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[#769656] rounded-full opacity-5 blur-3xl"></div>
+        <div className="flex flex-1 bg-[#1a1816] text-white relative overflow-hidden">
+
+            {/* Sophisticated Background */}
+            <div className="absolute inset-0 pointer-events-none">
+                {/* Radial gradients */}
+                <div className="absolute top-0 left-1/4 w-[1000px] h-[1000px] bg-gradient-radial from-[#769656]/10 via-transparent to-transparent blur-3xl"></div>
+                <div className="absolute bottom-0 right-1/4 w-[1200px] h-[1200px] bg-gradient-radial from-[#81b64c]/8 via-transparent to-transparent blur-3xl"></div>
+
+                {/* Subtle grid */}
+                <div className="absolute inset-0 opacity-[0.02]"
+                    style={{
+                        backgroundImage: 'linear-gradient(#769656 1px, transparent 1px), linear-gradient(90deg, #769656 1px, transparent 1px)',
+                        backgroundSize: '50px 50px'
+                    }}>
+                </div>
+            </div>
+
+            <style>{`
+            @keyframes slideUp {
+                from { opacity: 0; transform: translateY(20px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            @keyframes scaleIn {
+                from { opacity: 0; transform: scale(0.9); }
+                to { opacity: 1; transform: scale(1); }
+            }
+            @keyframes glow {
+                0%, 100% { box-shadow: 0 0 20px rgba(129, 182, 76, 0.3); }
+                50% { box-shadow: 0 0 30px rgba(129, 182, 76, 0.5); }
+            }
+        `}</style>
+
+            {/* Left Section - Game Board */}
+            <div className="flex-1 flex flex-col items-center justify-center p-8 relative z-10">
+
+                {/* Top Player - Minimalist Card */}
+                <div className="w-full max-w-[680px] mb-6">
+                    <div className="bg-[#262421]/80 backdrop-blur-xl border border-[#3d3935]/50 rounded-2xl p-4 hover:border-[#769656]/30 transition-all duration-300"
+                        style={{ animation: 'slideUp 0.4s ease-out' }}>
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                {/* Avatar with glow */}
+                                <div className="relative">
+                                    {currentPlayer === "red" && (
+                                        <div className="absolute inset-0 rounded-xl bg-[#81b64c] blur-md opacity-50 animate-pulse"></div>
+                                    )}
+                                    <div className={`relative w-12 h-12 rounded-xl flex items-center justify-center ${currentPlayer === "red"
+                                            ? 'bg-gradient-to-br from-red-500 to-red-700 shadow-lg shadow-red-500/30'
+                                            : 'bg-gradient-to-br from-red-600/60 to-red-800/60'
+                                        }`}>
+                                        <User className="w-6 h-6 text-white" />
+                                    </div>
+                                </div>
+
+                                <div className="flex flex-col">
+                                    <span className="text-white font-semibold text-base">{game?.playerRed?.username || "Player 1"}</span>
+                                    <span className="text-gray-500 text-xs">Rating {game?.playerRed?.rating || 1000}</span>
+                                </div>
+                            </div>
+
+                            {/* Piece Count - Large and Bold */}
+                            <div className="flex flex-col items-end">
+                                <div className="text-5xl font-black text-red-400 leading-none">
+                                    {board.flat().filter((p) => p && p.player === "red").length}
+                                </div>
+                                <span className="text-gray-600 text-xs mt-1 uppercase tracking-widest">pieces</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                {/* Top player card */}
-                <div className="relative z-10 flex items-center justify-between w-[640px] mb-2 bg-gradient-to-br from-[#262421] to-[#1a1816] border-2 border-[#3d3935] rounded-xl p-3 shadow-lg">
-                    <div className="flex items-center gap-3">
-                        <div className="relative">
-                            <div className="w-10 h-10 bg-gradient-to-br from-red-600 to-red-800 rounded-xl flex items-center justify-center font-bold shadow-lg">
-                                <User className="w-5 h-5 text-white" />
-                            </div>
-                            {currentPlayer === "red" && (
-                                <div className="absolute -top-1 -right-1 w-3 h-3 bg-[#81b64c] rounded-full border-2 border-[#262421] animate-pulse"></div>
-                            )}
-                        </div>
-                        <div>
-                            <div className="text-white font-bold text-sm">{game?.playerRed?.username}</div>
-                            <div className="text-gray-400 text-xs">Rating: {game?.playerRed?.rating}</div>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <div className="text-right">
-                            <div className="text-gray-400 text-xs">หมาก</div>
-                            <div className="text-xl font-bold text-red-500">
-                                {board.flat().filter((p) => p && p.player === "red").length}
-                            </div>
-                        </div>
+                {/* Board - Clean & Elevated */}
+                <div className="relative" style={{ animation: 'scaleIn 0.5s ease-out 0.1s backwards' }}>
+                    {/* Subtle glow underneath */}
+                    <div className="absolute -inset-6 bg-gradient-to-b from-[#769656]/5 via-[#81b64c]/10 to-[#769656]/5 blur-2xl opacity-60"></div>
+
+                    <div className="relative">
+                        <CheckersBoard
+                            board={board}
+                            handleCellClick={handleCellClick}
+                            selectedPiece={selectedPiece}
+                            validMoves={validMoves}
+                        />
                     </div>
                 </div>
 
-                {/* Board */}
-                <CheckersBoard
-                    board={board}
-                    handleCellClick={handleCellClick}
-                    selectedPiece={selectedPiece}
-                    validMoves={validMoves}
-                />
+                {/* Bottom Player - Minimalist Card */}
+                <div className="w-full max-w-[680px] mt-6">
+                    <div className="bg-[#262421]/80 backdrop-blur-xl border border-[#3d3935]/50 rounded-2xl p-4 hover:border-[#769656]/30 transition-all duration-300"
+                        style={{ animation: 'slideUp 0.4s ease-out 0.2s backwards' }}>
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                {/* Avatar with glow */}
+                                <div className="relative">
+                                    {currentPlayer === "black" && (
+                                        <div className="absolute inset-0 rounded-xl bg-[#81b64c] blur-md opacity-50 animate-pulse"></div>
+                                    )}
+                                    <div className={`relative w-12 h-12 rounded-xl flex items-center justify-center ${currentPlayer === "black"
+                                            ? 'bg-gradient-to-br from-gray-600 to-gray-900 shadow-lg shadow-gray-700/30'
+                                            : 'bg-gradient-to-br from-gray-700/60 to-gray-900/60'
+                                        }`}>
+                                        <User className="w-6 h-6 text-white" />
+                                    </div>
+                                </div>
 
-                {/* Bottom player card */}
-                <div className="relative z-10 flex items-center justify-between w-[640px] mt-2 bg-gradient-to-br from-[#262421] to-[#1a1816] border-2 border-[#3d3935] rounded-xl p-3 shadow-lg">
-                    <div className="flex items-center gap-3">
-                        <div className="relative">
-                            <div className="w-10 h-10 bg-gradient-to-br from-gray-700 to-gray-900 rounded-xl flex items-center justify-center font-bold shadow-lg">
-                                <User className="w-5 h-5 text-white" />
+                                <div className="flex flex-col">
+                                    <span className="text-white font-semibold text-base">{game?.playerBlack?.username || "Player 2"}</span>
+                                    <span className="text-gray-500 text-xs">Rating {game?.playerBlack?.rating || 1000}</span>
+                                </div>
                             </div>
-                            {currentPlayer === "black" && (
-                                <div className="absolute -top-1 -right-1 w-3 h-3 bg-[#81b64c] rounded-full border-2 border-[#262421] animate-pulse"></div>
-                            )}
-                        </div>
-                        <div>
-                            <div className="text-white font-bold text-sm">{game?.playerBlack?.username}</div>
-                            <div className="text-gray-400 text-xs">Rating: {game?.playerBlack?.rating}</div>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <div className="text-right">
-                            <div className="text-gray-400 text-xs">หมาก</div>
-                            <div className="text-xl font-bold text-gray-300">
-                                {board.flat().filter((p) => p && p.player === "black").length}
+
+                            {/* Piece Count - Large and Bold */}
+                            <div className="flex flex-col items-end">
+                                <div className="text-5xl font-black text-gray-400 leading-none">
+                                    {board.flat().filter((p) => p && p.player === "black").length}
+                                </div>
+                                <span className="text-gray-600 text-xs mt-1 uppercase tracking-widest">pieces</span>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {/* Right panel */}
-            <div className="w-[35%] bg-[#262421] border-l border-[#3d3935] p-4">
+            {/* Right Section - Sidebar */}
+            <div className="w-[380px] bg-[#262421]/50 backdrop-blur-xl border-l border-[#3d3935]/30 p-6 relative z-10 flex flex-col">
                 <GameStatus board={board} history={history} game={game} onSurrender={onSurrender} />
             </div>
 
-            {/* Game Over Modal */}
+            {/* Premium Game Over Modal */}
             {winner && (
-                <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 transition-opacity duration-300">
-                    <div className="relative bg-gradient-to-br from-[#262421] to-[#1a1816] border border-[#3d3935] rounded-2xl shadow-2xl w-[400px] p-6 text-center animate-fadeIn">
-                        {/* Trophy Badge */}
-                        <div className="absolute -top-10 left-1/2 -translate-x-1/2">
-                            <div className="w-20 h-20 bg-gradient-to-tr from-[#769656] to-[#81b64c] rounded-full flex items-center justify-center shadow-lg">
-                                <Trophy className="w-10 h-10 text-white drop-shadow-md" />
+                <div className="fixed inset-0 bg-black/90 backdrop-blur-lg flex items-center justify-center z-50"
+                    style={{ animation: 'scaleIn 0.3s ease-out' }}>
+                    <div className="relative bg-gradient-to-b from-[#262421] to-[#1a1816] rounded-3xl w-[480px] overflow-hidden border border-[#3d3935]/50 shadow-2xl">
+
+                        {/* Glow effect at top */}
+                        <div className="absolute top-0 left-0 right-0 h-40 bg-gradient-to-b from-[#769656]/20 to-transparent"></div>
+
+                        {/* Trophy Icon - Floating */}
+                        <div className="relative pt-12 pb-8 flex justify-center">
+                            <div className="relative">
+                                <div className="absolute inset-0 bg-[#769656] blur-3xl opacity-40 animate-pulse"></div>
+                                <div className="relative w-24 h-24 rounded-full bg-gradient-to-br from-[#769656] to-[#81b64c] flex items-center justify-center shadow-2xl">
+                                    <Trophy className="w-12 h-12 text-white" strokeWidth={2.5} />
+                                </div>
                             </div>
                         </div>
 
-                        <h2 className="text-white font-bold text-2xl mt-12">
-                            🎉 {winner === myPlayer ? "คุณชนะ!" : "คุณแพ้!"}
-                        </h2>
-                        <p className="text-gray-400 mt-2 text-sm">
-                            {winner === "red"
-                                ? `${game?.playerRed?.username} เป็นผู้ชนะ`
-                                : `${game?.playerBlack?.username} เป็นผู้ชนะ`}
-                        </p>
+                        {/* Content */}
+                        <div className="px-10 pb-10 text-center space-y-6 relative">
+                            <div>
+                                <h2 className="text-4xl font-black text-white mb-2">
+                                    {winner === myPlayer ? "Victory!" : "Defeat"}
+                                </h2>
+                                <p className="text-gray-400 text-sm">
+                                    {winner === "red"
+                                        ? game?.playerRed?.username || "Red"
+                                        : game?.playerBlack?.username || "Black"} wins the match
+                                </p>
+                            </div>
 
-                        <div className="flex justify-center gap-4 mt-6">
+                            {/* Stats Grid */}
+                            <div className="grid grid-cols-2 gap-4 pt-4 pb-6">
+                                <div className="bg-[#1a1816] rounded-xl p-4 border border-[#3d3935]/30">
+                                    <div className="text-gray-500 text-xs uppercase tracking-wider mb-1">Moves</div>
+                                    <div className="text-3xl font-black text-white">{history.length}</div>
+                                </div>
+                                <div className="bg-[#1a1816] rounded-xl p-4 border border-[#3d3935]/30">
+                                    <div className="text-gray-500 text-xs uppercase tracking-wider mb-1">Turns</div>
+                                    <div className="text-3xl font-black text-white">{Math.ceil(turn / 2)}</div>
+                                </div>
+                            </div>
+
+                            {/* Button */}
                             <button
                                 onClick={() => handleBackToLobby()}
-                                className="flex items-center gap-2 bg-gradient-to-br from-[#3d3935] to-[#262421] border border-[#4d4945] text-gray-300 hover:text-white hover:border-[#81b64c] hover:from-[#81b64c]/10 transition-all px-4 py-2 rounded-xl"
+                                className="group w-full bg-gradient-to-r from-[#769656] to-[#81b64c] hover:from-[#81b64c] hover:to-[#a3d977] text-white font-bold py-4 rounded-xl transition-all duration-300 shadow-lg shadow-[#769656]/20 hover:shadow-[#81b64c]/30 hover:scale-[1.02]"
                             >
-                                <Home className="w-4 h-4" />
-                                กลับ Lobby
+                                <span className="flex items-center justify-center gap-2">
+                                    <Home className="w-5 h-5" />
+                                    Return to Lobby
+                                </span>
                             </button>
                         </div>
                     </div>
                 </div>
             )}
-        </>
+        </div>
     );
 };
 

@@ -70,8 +70,8 @@ const RegisterPage = () => {
             {/* Logo & Title */}
             <div className="text-center mb-8">
                 <div className="flex items-center justify-center gap-3 mb-3">
-                    <div className="w-12 h-12 bg-gradient-to-br from-[#769656] to-[#5a7542] rounded-lg flex items-center justify-center shadow-xl">
-                        <Crown className="w-8 h-8 text-yellow-300" />
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#a3d977] via-[#81b64c] to-[#769656] shadow-2xl flex items-center justify-center transform group-hover:scale-110 transition-all duration-500" style={{ boxShadow: '0 20px 50px rgba(118, 150, 86, 0.4), inset 0 -10px 20px rgba(0, 0, 0, 0.2)' }}>
+                        <Crown className="text-[#1a1816]" strokeWidth={2.5} />
                     </div>
                     <h1 className="text-4xl font-bold text-white">สมัครสมาชิก</h1>
                 </div>

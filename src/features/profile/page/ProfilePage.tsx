@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { User, Trophy, Calendar, Mail, Crown, TrendingUp, Target, Loader2 } from "lucide-react";
+import { User, Trophy, Calendar, Mail, Crown, TrendingUp, Target, Loader2, Star, Zap, Activity, Sparkles } from "lucide-react";
 import { useAuth } from "../../../contexts/useAuth";
 
 interface GameStats {
@@ -13,7 +13,6 @@ interface RecentGame {
     id: number;
     opponentName: string;
     result: "win" | "loss";
-    ratingChange: number;
     createdAt: string;
     myColor: "red" | "black";
 }
@@ -35,16 +34,11 @@ const ProfilePage = () => {
 
             try {
                 setLoading(true);
-                
-                // รวมเกมทั้งหมด
                 const allGames = [...(user.gamesAsRed || []), ...(user.gamesAsBlack || [])];
-                
-                // กรองเฉพาะเกมที่จบแล้ว
-                const finishedGames = allGames.filter(game => 
+                const finishedGames = allGames.filter(game =>
                     game.status === 'finished' && game.winnerColor
                 );
 
-                // คำนวณสถิติ
                 const totalGames = finishedGames.length;
                 const wins = finishedGames.filter(game => {
                     const myColor = game.playerRedId === user.id ? 'red' : 'black';
@@ -55,26 +49,20 @@ const ProfilePage = () => {
 
                 setStats({ totalGames, wins, losses, winRate });
 
-                // จัดเรียงเกมตามวันที่ล่าสุด
                 const sortedGames = finishedGames
                     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
                     .slice(0, 10);
 
-                // จัดรูปแบบข้อมูลเกมล่าสุด
                 const recentGamesData: RecentGame[] = sortedGames.map(game => {
                     const myColor = game.playerRedId === user.id ? 'red' : 'black';
                     const opponent = myColor === 'red' ? game.playerBlack : game.playerRed;
                     const opponentName = opponent?.username || 'Unknown';
                     const isWin = game.winnerColor === myColor;
-                    
-                    // คำนวณ rating change (ตัวอย่าง - ควรใช้ค่าจริงจาก backend)
-                    const ratingChange = isWin ? Math.floor(Math.random() * 8) + 8 : -(Math.floor(Math.random() * 8) + 5);
 
                     return {
                         id: game.id,
                         opponentName,
                         result: isWin ? 'win' as const : 'loss' as const,
-                        ratingChange,
                         createdAt: game.createdAt.toString(),
                         myColor
                     };
@@ -91,18 +79,18 @@ const ProfilePage = () => {
         calculateStats();
     }, [user]);
 
-    const getRatingColor = (rating: number) => {
-        if (rating >= 1600) return "text-purple-400";
-        if (rating >= 1400) return "text-yellow-400";
-        if (rating >= 1200) return "text-blue-400";
-        return "text-gray-400";
-    };
-
     const getRatingTier = (rating: number) => {
         if (rating >= 1600) return "Master";
         if (rating >= 1400) return "Expert";
         if (rating >= 1200) return "Advanced";
         return "Beginner";
+    };
+
+    const getRatingBadgeGradient = (rating: number) => {
+        if (rating >= 1600) return "from-purple-500 to-pink-500";
+        if (rating >= 1400) return "from-yellow-500 to-orange-500";
+        if (rating >= 1200) return "from-blue-500 to-cyan-500";
+        return "from-gray-500 to-gray-600";
     };
 
     const formatDate = (dateString: string) => {
@@ -116,7 +104,7 @@ const ProfilePage = () => {
         if (diffInHours < 24) return `${diffInHours} ชั่วโมงที่แล้ว`;
         if (diffInDays === 1) return "เมื่อวาน";
         if (diffInDays < 7) return `${diffInDays} วันที่แล้ว`;
-        
+
         return date.toLocaleDateString('th-TH', {
             day: 'numeric',
             month: 'short',
@@ -126,179 +114,223 @@ const ProfilePage = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-[#1a1816] flex items-center justify-center">
-                <Loader2 className="w-8 h-8 text-[#81b64c] animate-spin" />
+            <div className="min-h-screen bg-gradient-to-br from-[#1a1816] via-[#262421] to-[#1a1816] flex items-center justify-center">
+                <div className="relative">
+                    <div className="absolute inset-0 bg-[#769656] rounded-full blur-xl opacity-50 animate-pulse"></div>
+                    <Loader2 className="relative w-12 h-12 text-[#81b64c] animate-spin" />
+                </div>
             </div>
         );
     }
 
     return (
-        <div className="bg-[#1a1816] text-white flex w-full">
-            {/* Left Panel - Stats & Activity */}
-            <div className="flex-1 p-6 overflow-y-auto w-full">
-                <div className="max-w-4xl mx-auto">
-                    {/* Header */}
-                    <div className="mb-8">
-                        <h1 className="text-3xl font-bold text-white mb-2">โปรไฟล์</h1>
-                        <p className="text-gray-400">ข้อมูลและสถิติการเล่นของคุณ</p>
+        <div className="flex flex-1 flex-col bg-gradient-to-br from-[#1a1816] via-[#262421] to-[#1a1816] text-white overflow-hidden relative">
+
+            {/* Animated Background */}
+            <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                <div className="absolute top-1/4 left-1/4 w-[600px] h-[600px] bg-[#769656] rounded-full opacity-5 blur-3xl animate-pulse [animation-duration:8s]"></div>
+                <div className="absolute bottom-1/4 right-1/4 w-[700px] h-[700px] bg-[#a3d977] rounded-full opacity-5 blur-3xl animate-pulse [animation-duration:10s] [animation-delay:2s]"></div>
+                <div className="absolute inset-0 opacity-[0.015]"
+                    style={{
+                        backgroundImage: `repeating-linear-gradient(45deg, #769656 0, #769656 40px, transparent 40px, transparent 80px),
+                                        repeating-linear-gradient(-45deg, #769656 0, #769656 40px, transparent 40px, transparent 80px)`
+                    }}>
+                </div>
+            </div>
+
+            <style>{`
+                @keyframes slideUp {
+                    from { opacity: 0; transform: translateY(20px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+                @keyframes fadeIn {
+                    from { opacity: 0; }
+                    to { opacity: 1; }
+                }
+            `}</style>
+
+            {/* Main Content */}
+            <div className="relative z-10 flex-1 overflow-y-auto p-8">
+                <div className="max-w-7xl mx-auto space-y-8">
+
+                    {/* Hero Section with Profile */}
+                    <div className="relative bg-gradient-to-br from-[#2a2724] to-[#1a1816] border-2 border-[#3d3935] rounded-3xl overflow-hidden shadow-2xl" style={{ animation: 'slideUp 0.6s ease-out' }}>
+                        {/* Background Pattern */}
+                        <div className="absolute inset-0 opacity-5">
+                            <div className="absolute inset-0" style={{
+                                backgroundImage: `radial-gradient(circle at 2px 2px, #769656 1px, transparent 0)`,
+                                backgroundSize: '40px 40px'
+                            }}></div>
+                        </div>
+
+                        <div className="relative p-10">
+                            <div className="flex flex-col lg:flex-row items-center gap-8">
+                                {/* Avatar Section */}
+                                <div className="relative shrink-0">
+                                    <div className="absolute inset-0 bg-gradient-to-br from-[#a3d977] to-[#769656] rounded-3xl blur-3xl opacity-60 animate-pulse"></div>
+                                    <div className="relative">
+                                        <div className="w-40 h-40 bg-gradient-to-br from-[#769656] to-[#81b64c] rounded-3xl flex items-center justify-center shadow-2xl ring-4 ring-[#3d3935]">
+                                            <User className="w-20 h-20 text-white" />
+                                        </div>
+                                        <div className="absolute -top-3 -right-3 w-14 h-14 bg-gradient-to-br from-[#a3d977] to-[#81b64c] rounded-full flex items-center justify-center shadow-xl border-4 border-[#1a1816]">
+                                            <Crown className="w-7 h-7 text-white" />
+                                        </div>
+                                        <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-[#1a1816] border-2 border-[#3d3935] rounded-full px-5 py-2 shadow-lg">
+                                            <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Profile Info */}
+                                <div className="flex-1 text-center lg:text-left">
+                                    <h1 className="text-5xl font-black text-white mb-3 tracking-tight">
+                                        {user?.username}
+                                    </h1>
+                                    <div className="flex items-center justify-center lg:justify-start gap-3 mb-6 flex-wrap">
+                                        <span className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-base font-bold bg-gradient-to-r ${getRatingBadgeGradient(user?.rating || 1200)} shadow-lg`}>
+                                            <Target className="w-4 h-4" />
+                                            {getRatingTier(user?.rating || 1200)}
+                                        </span>
+                                        <div className="flex items-center gap-2 px-4 py-2 bg-[#1a1816] border border-[#3d3935] rounded-xl">
+                                            <Zap className="w-4 h-4 text-[#a3d977]" />
+                                            <span className="text-sm font-bold text-gray-300">
+                                                Rating: <span className="text-[#a3d977]">{user?.rating || 1200}</span>
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {/* User Details */}
+                                    <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-6">
+                                        <div className="flex items-center gap-3 px-4 py-2 bg-[#1a1816]/60 border border-[#3d3935] rounded-xl backdrop-blur-sm">
+                                            <Mail className="w-5 h-5 text-[#81b64c]" />
+                                            <span className="text-sm text-gray-300">{user?.email}</span>
+                                        </div>
+                                        <div className="flex items-center gap-3 px-4 py-2 bg-[#1a1816]/60 border border-[#3d3935] rounded-xl backdrop-blur-sm">
+                                            <Calendar className="w-5 h-5 text-[#81b64c]" />
+                                            <span className="text-sm text-gray-300">
+                                                สมัครเมื่อ {user?.createdAt ? new Date(user.createdAt).toLocaleDateString('th-TH', {
+                                                    year: 'numeric',
+                                                    month: 'short'
+                                                }) : 'N/A'}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Rating Display */}
+                                <div className="relative shrink-0">
+                                    <div className="absolute inset-0 bg-gradient-to-br from-[#a3d977] to-[#769656] rounded-3xl blur-2xl opacity-50"></div>
+                                    <div className="relative bg-gradient-to-br from-[#769656] to-[#5a7542] rounded-3xl px-10 py-8 shadow-2xl text-center">
+                                        <div className="text-[#d4c5a9] text-xs font-bold mb-3 uppercase tracking-wider flex items-center justify-center gap-2">
+                                            <Sparkles className="w-4 h-4" />
+                                            Current Rating
+                                        </div>
+                                        <div className="text-6xl font-black text-white drop-shadow-lg mb-2">
+                                            {user?.rating || 1200}
+                                        </div>
+                                        <div className="text-xs text-gray-300">
+                                            {user?.rating && user.rating >= 1600 ? "MAX LEVEL!" :
+                                                user?.rating && user.rating >= 1400 ? `${1600 - user.rating} to Master` :
+                                                    user?.rating && user.rating >= 1200 ? `${1400 - user.rating} to Expert` :
+                                                        `${1200 - (user?.rating || 1200)} to Advanced`}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     {/* Stats Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                        {/* Total Games */}
-                        <div className="bg-gradient-to-br from-[#262421] to-[#1a1816] border-2 border-[#3d3935] rounded-xl p-5 hover:border-[#769656] transition-all">
-                            <div className="flex items-center gap-3 mb-2">
-                                <div className="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
-                                    <Target className="w-5 h-5 text-blue-400" />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" style={{ animation: 'slideUp 0.6s ease-out 0.1s backwards' }}>
+                        {[
+                            { label: 'เกมทั้งหมด', value: stats.totalGames, icon: Target, gradient: 'from-blue-500 to-cyan-500', bgColor: 'bg-blue-500/10', iconColor: 'text-blue-400' },
+                            { label: 'ชนะ', value: stats.wins, icon: Trophy, gradient: 'from-green-500 to-emerald-500', bgColor: 'bg-green-500/10', iconColor: 'text-green-400' },
+                            { label: 'แพ้', value: stats.losses, icon: Activity, gradient: 'from-red-500 to-rose-500', bgColor: 'bg-red-500/10', iconColor: 'text-red-400' },
+                            { label: 'อัตราชนะ', value: stats.totalGames > 0 ? `${stats.winRate.toFixed(1)}%` : '0%', icon: TrendingUp, gradient: 'from-yellow-500 to-orange-500', bgColor: 'bg-yellow-500/10', iconColor: 'text-yellow-400' }
+                        ].map((stat, index) => (
+                            <div key={index} className="group relative bg-gradient-to-br from-[#2a2724] to-[#1a1816] border-2 border-[#3d3935] hover:border-[#769656]/50 rounded-2xl p-6 shadow-xl transition-all duration-300 hover:scale-105 overflow-hidden">
+                                <div className={`absolute inset-0 bg-gradient-to-br ${stat.gradient} opacity-0 group-hover:opacity-5 transition-opacity duration-300`}></div>
+                                <div className="relative">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div className={`w-14 h-14 ${stat.bgColor} rounded-xl flex items-center justify-center shadow-lg`}>
+                                            <stat.icon className={`w-7 h-7 ${stat.iconColor}`} />
+                                        </div>
+                                        <div className={`px-3 py-1 rounded-lg bg-gradient-to-r ${stat.gradient} text-white text-xs font-bold opacity-80`}>
+                                            STAT
+                                        </div>
+                                    </div>
+                                    <div className="text-sm text-gray-400 font-medium mb-2">{stat.label}</div>
+                                    <div className="text-4xl font-black text-white">{stat.value}</div>
                                 </div>
-                                <div className="text-gray-400 text-sm">เกมทั้งหมด</div>
                             </div>
-                            <div className="text-3xl font-bold text-white">{stats.totalGames}</div>
-                        </div>
-
-                        {/* Wins */}
-                        <div className="bg-gradient-to-br from-[#262421] to-[#1a1816] border-2 border-[#3d3935] rounded-xl p-5 hover:border-[#81b64c] transition-all">
-                            <div className="flex items-center gap-3 mb-2">
-                                <div className="w-10 h-10 bg-green-500/20 rounded-lg flex items-center justify-center">
-                                    <Trophy className="w-5 h-5 text-green-400" />
-                                </div>
-                                <div className="text-gray-400 text-sm">ชนะ</div>
-                            </div>
-                            <div className="text-3xl font-bold text-green-400">{stats.wins}</div>
-                        </div>
-
-                        {/* Losses */}
-                        <div className="bg-gradient-to-br from-[#262421] to-[#1a1816] border-2 border-[#3d3935] rounded-xl p-5 hover:border-red-500 transition-all">
-                            <div className="flex items-center gap-3 mb-2">
-                                <div className="w-10 h-10 bg-red-500/20 rounded-lg flex items-center justify-center">
-                                    <Target className="w-5 h-5 text-red-400" />
-                                </div>
-                                <div className="text-gray-400 text-sm">แพ้</div>
-                            </div>
-                            <div className="text-3xl font-bold text-red-400">{stats.losses}</div>
-                        </div>
-
-                        {/* Win Rate */}
-                        <div className="bg-gradient-to-br from-[#262421] to-[#1a1816] border-2 border-[#3d3935] rounded-xl p-5 hover:border-yellow-500 transition-all">
-                            <div className="flex items-center gap-3 mb-2">
-                                <div className="w-10 h-10 bg-yellow-500/20 rounded-lg flex items-center justify-center">
-                                    <TrendingUp className="w-5 h-5 text-yellow-400" />
-                                </div>
-                                <div className="text-gray-400 text-sm">อัตราชนะ</div>
-                            </div>
-                            <div className="text-3xl font-bold text-yellow-400">
-                                {stats.totalGames > 0 ? stats.winRate.toFixed(1) : 0}%
-                            </div>
-                        </div>
+                        ))}
                     </div>
 
                     {/* Recent Activity */}
-                    <div className="bg-gradient-to-br from-[#262421] to-[#1a1816] border-2 border-[#3d3935] rounded-2xl p-6 shadow-xl">
-                        <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-                            <Trophy className="w-5 h-5 text-[#81b64c]" />
-                            กิจกรรมล่าสุด
-                        </h3>
-                        
+                    <div className="relative bg-gradient-to-br from-[#2a2724] to-[#1a1816] border-2 border-[#3d3935] rounded-3xl p-8 shadow-2xl" style={{ animation: 'slideUp 0.6s ease-out 0.2s backwards' }}>
+                        <div className="flex items-center justify-between mb-6">
+                            <div className="flex items-center gap-3">
+                                <div className="w-12 h-12 bg-gradient-to-br from-[#769656] to-[#81b64c] rounded-xl flex items-center justify-center shadow-lg">
+                                    <Activity className="w-6 h-6 text-white" />
+                                </div>
+                                <h3 className="text-3xl font-black text-white tracking-tight">กิจกรรมล่าสุด</h3>
+                            </div>
+                            <div className="px-4 py-2 bg-[#1a1816] border border-[#3d3935] rounded-xl">
+                                <span className="text-sm text-gray-400">
+                                    {recentGames.length} เกมล่าสุด
+                                </span>
+                            </div>
+                        </div>
+
                         {recentGames.length === 0 ? (
-                            <div className="text-center py-8 text-gray-400">
-                                <Target className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                                <p>ยังไม่มีประวัติการเล่น</p>
-                                <p className="text-sm mt-1">เริ่มเล่นเกมแรกของคุณเลย!</p>
+                            <div className="text-center py-16">
+                                <div className="w-24 h-24 bg-[#3d3935] rounded-3xl flex items-center justify-center mx-auto mb-6 relative">
+                                    <div className="absolute inset-0 bg-[#769656] rounded-3xl blur-xl opacity-10"></div>
+                                    <Target className="relative w-12 h-12 text-gray-600" />
+                                </div>
+                                <p className="text-xl font-bold text-gray-400 mb-2">ยังไม่มีประวัติการเล่น</p>
+                                <p className="text-sm text-gray-500">เริ่มเล่นเกมแรกของคุณเลย!</p>
                             </div>
                         ) : (
-                            <div className="space-y-3">
-                                {recentGames.map((game) => (
-                                    <div 
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                {recentGames.map((game, index) => (
+                                    <div
                                         key={game.id}
-                                        className="bg-[#1a1816] border border-[#3d3935] rounded-xl p-4 hover:border-[#769656] transition-all"
+                                        className="group relative bg-[#1a1816] border-2 border-[#3d3935] hover:border-[#769656]/50 rounded-2xl p-5 transition-all duration-300 hover:scale-[1.02] overflow-hidden"
+                                        style={{ animation: `fadeIn 0.4s ease-out ${0.3 + index * 0.05}s backwards` }}
                                     >
-                                        <div className="flex items-center justify-between">
-                                            <div className="flex items-center gap-3">
-                                                <div className={`w-8 h-8 ${game.result === 'win' ? 'bg-green-500/20' : 'bg-red-500/20'} rounded-lg flex items-center justify-center`}>
+                                        <div className={`absolute inset-0 ${game.result === 'win' ? 'bg-green-500' : 'bg-red-500'} opacity-0 group-hover:opacity-5 transition-opacity duration-300`}></div>
+
+                                        <div className="relative flex items-center justify-between">
+                                            <div className="flex items-center gap-4 flex-1 min-w-0">
+                                                <div className={`w-14 h-14 ${game.result === 'win' ? 'bg-green-500/20' : 'bg-red-500/20'} rounded-xl flex items-center justify-center shrink-0 shadow-lg`}>
                                                     {game.result === 'win' ? (
-                                                        <Trophy className="w-4 h-4 text-green-400" />
+                                                        <Trophy className="w-7 h-7 text-green-400" />
                                                     ) : (
-                                                        <Target className="w-4 h-4 text-red-400" />
+                                                        <Target className="w-7 h-7 text-red-400" />
                                                     )}
                                                 </div>
-                                                <div>
-                                                    <div className="text-white font-medium text-sm">
-                                                        {game.result === 'win' ? 'ชนะ' : 'แพ้'} vs {game.opponentName}
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="text-white font-bold text-lg mb-1 truncate">
+                                                        {game.result === 'win' ? '🎉 ชนะ' : '💔 แพ้'} vs {game.opponentName}
                                                     </div>
-                                                    <div className="text-gray-400 text-xs">
-                                                        {formatDate(game.createdAt)} • เล่นฝั่ง {game.myColor === 'red' ? 'แดง' : 'ดำ'}
+                                                    <div className="flex items-center gap-2 text-xs text-gray-400">
+                                                        <Calendar className="w-3 h-3" />
+                                                        <span>{formatDate(game.createdAt)}</span>
+                                                        <span>•</span>
+                                                        <div className={`w-3 h-3 rounded-full ${game.myColor === 'red' ? 'bg-red-500' : 'bg-gray-800 border border-gray-600'}`}></div>
+                                                        <span>ฝั่ง{game.myColor === 'red' ? 'แดง' : 'ดำ'}</span>
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div className={`font-bold ${game.result === 'win' ? 'text-green-400' : 'text-red-400'}`}>
-                                                {game.ratingChange > 0 ? '+' : ''}{game.ratingChange}
-                                            </div>
+
                                         </div>
                                     </div>
                                 ))}
                             </div>
                         )}
                     </div>
-                </div>
-            </div>
 
-            {/* Right Panel - Profile Card */}
-            <div className="w-[420px] bg-[#262421] border-l border-[#3d3935] p-6">
-                <div className="sticky top-6 bg-gradient-to-br from-[#262421] to-[#1a1816] border-2 border-[#3d3935] rounded-2xl p-6 shadow-2xl">
-                    {/* Avatar */}
-                    <div className="flex justify-center mb-6">
-                        <div className="relative">
-                            <div className="w-32 h-32 bg-gradient-to-br from-[#769656] to-[#81b64c] rounded-2xl flex items-center justify-center shadow-lg">
-                                <User className="w-16 h-16 text-white" />
-                            </div>
-                            <div className="absolute -bottom-2 -right-2 bg-[#262421] border-2 border-[#3d3935] rounded-full px-3 py-1.5">
-                                <Crown className="w-5 h-5 text-yellow-400" />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* User Info */}
-                    <div className="text-center mb-6">
-                        <h2 className="text-2xl font-bold text-white mb-2">{user?.username}</h2>
-                        <span className={`inline-block px-4 py-1.5 rounded-lg text-sm font-bold bg-[#1a1816] border border-[#3d3935] ${getRatingColor(user?.rating || 1200)}`}>
-                            {getRatingTier(user?.rating || 1200)}
-                        </span>
-                    </div>
-
-                    {/* Rating Badge */}
-                    <div className="bg-gradient-to-br from-[#769656] to-[#81b64c] rounded-xl p-6 text-center mb-6 shadow-lg">
-                        <div className="text-gray-200 text-sm font-medium mb-2">Rating</div>
-                        <div className="text-5xl font-bold text-white">{user?.rating || 1200}</div>
-                    </div>
-
-                    {/* Details */}
-                    <div className="space-y-4">
-                        <div className="bg-[#1a1816] border border-[#3d3935] rounded-xl p-4">
-                            <div className="flex items-center gap-3 text-gray-300">
-                                <Mail className="w-5 h-5 text-[#81b64c]" />
-                                <div className="flex-1">
-                                    <div className="text-xs text-gray-500 mb-1">อีเมล</div>
-                                    <div className="text-sm font-medium">{user?.email}</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="bg-[#1a1816] border border-[#3d3935] rounded-xl p-4">
-                            <div className="flex items-center gap-3 text-gray-300">
-                                <Calendar className="w-5 h-5 text-[#81b64c]" />
-                                <div className="flex-1">
-                                    <div className="text-xs text-gray-500 mb-1">สมัครเมื่อ</div>
-                                    <div className="text-sm font-medium">
-                                        {user?.createdAt ? new Date(user.createdAt).toLocaleDateString('th-TH', {
-                                            year: 'numeric',
-                                            month: 'long',
-                                            day: 'numeric'
-                                        }) : 'N/A'}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
